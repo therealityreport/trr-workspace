@@ -116,3 +116,43 @@ logs, samples, previous deployments, the last30days service rollback and plugin
 cache versions required by active sessions remain available. Recovery material
 can be retired only after its replacement and dependent sessions are verified.
 No active chat or existing browser session was restarted.
+
+## FxTwitter extension — 2026-11-13
+
+Explicit `provider: fxtwitter` adds `capability: search | profile | list | status |
+conversation | thread` (search default). `query` is a search expression, handle,
+list ID/URL, or post ID/URL for the selected capability. No provider fallback.
+The admin API keeps two pages/40 posts and rejects persistence/media uploads.
+Optional UTC `date_start` is inclusive and `date_end` is exclusive; date and
+positive author/hashtag filters are checked locally. Complex Boolean operators
+remain provider-only with warnings. Optional `verify_parents` checks only explicit
+returned parent IDs through X-owned public embeds within the same job deadline.
+
+Public counts/timestamps/flags remain nullable. FxTwitter `reposts` maps to
+`retweets`, `quotes` to `quotes`; shares are not derived from retweets.
+Top-level `complete` remains false, even when the bounded job succeeds.
+`retrieval_meta` supplies bounded status, stop reason, page receipts, requests,
+rejected rows, date range, missing parents and independent check receipts.
+
+The Python collector supports fresh/resume/refresh using caller-owned state.
+It performs no local checkpoint writes or background scheduling. An integrating
+job must retain state under its existing exclusive job ownership. The research
+API is stateless and does not accept client checkpoints.
+
+Public persistence remains gated separately. The nullable migration and internal
+known-value merge path are prepared; the research API cannot override the gate.
+Required checks: RHOSLC search, BravoTV profile, nullable schema, known-value merge,
+and every consuming surface's null handling. Historical zeros remain historical
+values, not newly verified measurements. No schedules or full-history ingestion
+are enabled by this extension.
+
+
+Release evidence for this extension: backend commit `1acbf51a` is deployed as
+Modal `v210` (`twitter-public-rhoslc-20261113`). Readiness and API health passed.
+Remote RHOSLC/BravoTV/long-post probes matched source hashes with zero auth or
+persistence calls. App commit `25e3811a` is locally verified, not deployed.
+Persistence is still disabled: stored account-profile readers and summaries
+currently zero-fill unknown metrics. The nullable migration remains unapplied.
+See `docs/ai/local-status/twitter-fxtwitter-integration.md` for exact gates and
+retained acceptance evidence. No live job dispatch or schedule uses the gated
+public checkpoint adapter yet.
