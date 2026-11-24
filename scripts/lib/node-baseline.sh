@@ -4,7 +4,7 @@ trr_node_trim_space() {
   echo "$1" | tr -d '[:space:]'
 }
 
-trr_node_required_major() {
+trr_node_requested_version() {
   local root="${1:-}"
   local default_major="${TRR_REQUIRED_NODE_MAJOR:-24}"
   local target="${default_major}"
@@ -18,6 +18,13 @@ trr_node_required_major() {
   fi
 
   echo "$target"
+}
+
+trr_node_required_major() {
+  local target
+  target="$(trr_node_requested_version "${1:-}")"
+  target="${target#v}"
+  echo "${target%%.*}"
 }
 
 trr_node_version_string() {
@@ -95,7 +102,7 @@ trr_pnpm() {
   fi
 
   echo "[pnpm] ERROR: pnpm is not available on PATH and corepack is unavailable." >&2
-  echo "[pnpm] Remediation: source ~/.nvm/nvm.sh && nvm use $(trr_node_required_major "$package_root")" >&2
+  echo "[pnpm] Remediation: source ~/.nvm/nvm.sh && nvm use $(trr_node_requested_version "$package_root")" >&2
   return 127
 }
 
@@ -105,7 +112,7 @@ trr_try_activate_required_node_with_nvm() {
 
   nvm_dir="${NVM_DIR:-$HOME/.nvm}"
   nvm_sh="${nvm_dir}/nvm.sh"
-  target_alias="$(trr_node_required_major "$root")"
+  target_alias="$(trr_node_requested_version "$root")"
 
   if [[ ! -s "$nvm_sh" ]]; then
     return 1
@@ -141,18 +148,25 @@ trr_try_activate_required_node_with_homebrew() {
   return 0
 }
 
-trr_ensure_node_baseline() {
-  local root="${1:-}"
-  local required_major current_major
-
-  required_major="$(trr_node_required_major "$root")"
-  current_major="$(trr_node_major_version)"
-
-  if [[ -z "$current_major" ]] || ! [[ "$current_major" =~ ^[0-9]+$ ]]; then
-    return 2
+trr_node_matches_baseline() {
+  local current="$1" target="$2"
+  current="${current#v}"
+  target="${target#v}"
+  if [[ "$target" == *.* ]]; then
+    [[ "$current" == "$target" ]]
+  else
+    [[ "${current%%.*}" == "$target" ]]
   fi
+}
 
-  if (( current_major == required_major )); then
+trr_ensure_node_baseline() {
+  local root="${1:-}" target current
+
+  target="$(trr_node_requested_version "$root")"
+  current="$(trr_node_version_string)"
+  [[ "$current" =~ ^v[0-9]+[.] ]] || return 2
+
+  if trr_node_matches_baseline "$current" "$target"; then
     return 0
   fi
 
@@ -160,32 +174,25 @@ trr_ensure_node_baseline() {
     return 1
   fi
 
-  current_major="$(trr_node_major_version)"
-  if [[ -z "$current_major" ]] || ! [[ "$current_major" =~ ^[0-9]+$ ]]; then
-    return 2
-  fi
-
-  if (( current_major == required_major )); then
-    return 0
-  fi
-
-  return 1
+  trr_node_matches_baseline "$(trr_node_version_string)" "$target"
 }
 
 trr_ensure_node_baseline_or_exit() {
   local label="${1:-node}"
   local root="${2:-}"
-  local required_major
+  local target expected
 
-  required_major="$(trr_node_required_major "$root")"
+  target="$(trr_node_requested_version "$root")"
+  expected="$target"
+  [[ "$target" == *.* ]] || expected="${target}.x"
   if trr_ensure_node_baseline "$root"; then
     return 0
   fi
 
-  echo "[${label}] ERROR: Node $(trr_node_version_string) does not satisfy required ${required_major}.x baseline." >&2
+  echo "[${label}] ERROR: Node $(trr_node_version_string) does not satisfy required Node ${expected} baseline." >&2
   echo "[${label}] Remediation:" >&2
-  echo "[${label}]   source ~/.nvm/nvm.sh && nvm use ${required_major}" >&2
-  echo "[${label}]   source ~/.nvm/nvm.sh && nvm install ${required_major}" >&2
+  echo "[${label}]   source ~/.nvm/nvm.sh && nvm use ${target}" >&2
+  echo "[${label}]   source ~/.nvm/nvm.sh && nvm install ${target}" >&2
   echo "[${label}]   brew install node@${required_major}" >&2
   exit 1
 }

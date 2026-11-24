@@ -180,7 +180,7 @@ class PortlessStartupCheckTests(unittest.TestCase):
             calls = Path(tmp) / "calls.txt"
             script = (
                 "pgrep() { return 1; }; "
-                "python3() { [[ \"$1\" == *project-manager-router-ready.py ]]; }; "
+                "python3() { case \"$1\" in *project-manager-router-ready.py|*portless-repair-aliases.py) return 0;; esac; return 99; }; "
                 "portless() { "
                 f"printf '%s\\n' \"$*\" >> {shlex.quote(str(calls))}; "
                 "if [[ \"$1\" == list ]]; then printf '%s\\n' 'https://thb.localhost -> localhost:4746'; return 0; fi; "
@@ -218,6 +218,70 @@ class PortlessStartupCheckTests(unittest.TestCase):
             self.assertGreaterEqual(int(probes.read_text()), 3)
             self.assertNotIn("proxy start", calls.read_text())
             self.assertNotIn("proxy stop", calls.read_text())
+
+    def test_preferred_cli_and_node_survive_nested_launch_and_diagnostics(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            preferred = root / "preferred cli"
+            node = root / "preferred node"
+            shadow = root / "login shell"
+            for directory in (preferred, node, shadow):
+                directory.mkdir()
+            calls = root / "calls.txt"
+            programs = {
+                preferred / "portless": (
+                    "#!/usr/bin/env node\n"
+                    "printf 'selected-cli %s\\n' \"$*\" >> \"$CALLS\"\n"
+                    "case \"$1\" in trr|api.trr) "
+                    "[[ \"$5\" = env && \"$6\" = PATH=\"$LOGIN_PATH\" ]] || exit 99;; esac\n"
+                ),
+                node / "node": '#!/bin/bash\nprintf "selected-node\\n" >> "$CALLS"\nexec /bin/bash "$@"\n',
+                shadow / "node": "#!/bin/bash\nexit 98\n",
+                shadow / "portless": "#!/bin/bash\nexit 97\n",
+                shadow / "pgrep": "#!/bin/bash\necho '123 portless proxy start --wildcard'\n",
+            }
+            for program, source in programs.items():
+                program.write_text(source)
+                program.chmod(0o700)
+            login_path = f"{shadow}:{os.defpath}"
+            env = {
+                **os.environ, "CALLS": str(calls), "LOGIN_PATH": login_path,
+                "PATH": f"{preferred}:{node}:{login_path}",
+                "PORTLESS_PORT": "443", "PORTLESS_SYNC_HOSTS": "0",
+            }
+            env.pop("TRR_PORTLESS_BIN", None)
+            env.pop("TRR_PORTLESS_NODE_DIR", None)
+
+            workspace = (ROOT / "scripts/dev-workspace.sh").read_text()
+            launch_commands = [line.strip().removeprefix("local ") for line in workspace.splitlines()
+                               if 'exec_command="exec env PORTLESS_WILDCARD=1' in line]
+            self.assertEqual(len(launch_commands), 2)
+            for definition in launch_commands:
+                variable = definition.split("=", 1)[0]
+                # Exercise the same command interpolation and login shell as the workspace.
+                script = (
+                    f"source {shlex.quote(str(PORTLESS_LIB))}; trr_portless_bind_cli workspace; "
+                    "TRR_BACKEND_PORT=8000 TRR_APP_PORT=3000 TRR_APP_HOST=127.0.0.1 "
+                    "BASH_BIN=/bin/bash trr_app_dev_flag=--turbopack; "
+                    f'{definition}; /bin/bash -lc "export PATH=\"\\$LOGIN_PATH\"; ${variable}"'
+                )
+                result = subprocess.run(["/bin/bash", "-ec", script], env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+            for filename in ("portless-repair.sh", "portless-status.sh"):
+                script = (
+                    f"source {shlex.quote(str(PORTLESS_LIB))}; trr_portless_bind_cli workspace; "
+                    f'PATH="$LOGIN_PATH" /bin/bash {shlex.quote(str(ROOT / "scripts" / filename))}'
+                )
+                result = subprocess.run(["/bin/bash", "-ec", script], env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+            seen = calls.read_text().splitlines()
+            self.assertTrue(any(line.startswith("selected-cli api.trr --app-port 8000 -- env ") for line in seen))
+            self.assertTrue(any(line.startswith("selected-cli trr --app-port 3000 -- env ") for line in seen))
+            self.assertIn("selected-cli --version", seen)
+            self.assertIn("selected-cli service status", seen)
+            self.assertGreaterEqual(seen.count("selected-cli list"), 4)
+            self.assertEqual(seen.count("selected-node"), len(seen) // 2)
 
     def test_numbered_proxy_port_is_rejected(self) -> None:
         result = self._run_check(

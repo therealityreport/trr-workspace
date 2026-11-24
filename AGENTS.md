@@ -63,6 +63,8 @@ This file owns shared TRR policy. Nested `AGENTS.md` files inherit it and add on
 - `docs/workspace/deployment-targets.json` owns the nonsecret target tuple. Render references in dated receipts are historical evidence, not deployment instructions.
 
 ## Portless URLs
+- Use [@Portless](plugin://portless@vercel-labs) for Portless diagnostics and setup. Use `make portless-status` to inspect TRR routes.
+- Project Manager owns the shared wildcard HTTPS router when its service is installed. Its [router manifest](/Users/thomashulihan/Projects/PROJECT%20MANAGER/portless.project-manager.json) defines that service. Keep TRR on the shared router and preserve routes owned by other projects.
 - Use `https://admin.trr.localhost`, `https://trr.localhost`, and `https://api.trr.localhost`; never browser port 3000 or numbered Portless URLs. Loopback ports are diagnostic only.
 
 ## Subagents

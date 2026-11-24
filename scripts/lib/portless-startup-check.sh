@@ -76,9 +76,30 @@ trr_portless_print_status_command() {
 EOF
 }
 
+trr_portless_bind_cli() {
+  local label="$1" node_path
+  export PATH="$PATH:/opt/homebrew/bin"
+  TRR_PORTLESS_BIN="${TRR_PORTLESS_BIN:-$(type -P portless || true)}"
+  if [[ "$TRR_PORTLESS_BIN" != /* || ! -x "$TRR_PORTLESS_BIN" ]]; then
+    echo "[${label}] ERROR: Portless must resolve to an absolute executable path." >&2
+    return 127
+  fi
+  node_path="$(type -P node || true)"
+  TRR_PORTLESS_NODE_DIR="${TRR_PORTLESS_NODE_DIR:-${node_path%/*}}"
+  if [[ "$TRR_PORTLESS_NODE_DIR" != /* || ! -x "$TRR_PORTLESS_NODE_DIR/node" ]]; then
+    echo "[${label}] ERROR: Node for Portless must resolve to an absolute executable path." >&2
+    return 127
+  fi
+  export TRR_PORTLESS_BIN TRR_PORTLESS_NODE_DIR
+}
+
+trr_portless_cli() {
+  PATH="${TRR_PORTLESS_NODE_DIR:+$TRR_PORTLESS_NODE_DIR:}$PATH" "${TRR_PORTLESS_BIN:-portless}" "$@"
+}
+
 trr_portless_require_cli_and_clean_proxy_config() {
   local label="${1:-portless}"
-  export PATH="/opt/homebrew/bin:${PATH}"
+  export PATH="$PATH:/opt/homebrew/bin"
   if [[ -n "${PORTLESS_PORT:-}" && "${PORTLESS_PORT}" != "443" ]]; then
     cat >&2 <<EOF
 [${label}] ERROR: PORTLESS_PORT=${PORTLESS_PORT} would publish numbered TRR dev URLs.
@@ -88,7 +109,7 @@ EOF
     return 2
   fi
 
-  if ! command -v portless >/dev/null 2>&1; then
+  if ! command -v "${TRR_PORTLESS_BIN:-portless}" >/dev/null 2>&1; then
     echo "[${label}] ERROR: the portless CLI was not found." >&2
     echo "[${label}] ERROR: install or repair Portless, then rerun make dev-hybrid." >&2
     return 127
@@ -182,7 +203,7 @@ EOF
   fi
 
   local routes
-  routes="$(portless list 2>&1 || true)"
+  routes="$(trr_portless_cli list 2>&1 || true)"
   if grep -Eq "https://(admin[.]trr|trr|api[.]trr)[.]localhost:[0-9]+" <<<"$routes"; then
     cat >&2 <<EOF
 [${label}] ERROR: numeric TRR Portless routes are active. Browser tests require clean URLs.

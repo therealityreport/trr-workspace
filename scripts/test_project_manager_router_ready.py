@@ -115,9 +115,34 @@ class ProjectManagerRouterReadyTests(unittest.TestCase):
             self.verify()
         self.tls.assert_not_called()
 
+    def test_retired_route_can_coexist_with_its_active_replacement(self) -> None:
+        retired = {"hostname": "thb.localhost", "port": 4745, "pid": 7325, "retired": True}
+        active = {"hostname": "thb.localhost", "port": 4746, "pid": 71272, "retired": False}
+        for routes in ([retired, active], [active, retired]):
+            with self.subTest(routes=routes):
+                self.routes = routes
+                self.write()
+                self.verify()
+                self.assertEqual(json.loads((self.state / "routes.json").read_text()), routes)
+
+    def test_retired_admin_trr_route_does_not_block_wildcard_readiness(self) -> None:
+        self.routes.append({"hostname": "admin.trr.localhost", "port": 3000, "pid": 123, "retired": True})
+        self.write()
+        self.verify()
+        self.tls.assert_called_once()
+
+    def test_malformed_route_retirement_values_are_rejected(self) -> None:
+        for value in ("true", 1, 0, None, []):
+            with self.subTest(value=value):
+                self.routes = [{"hostname": "trr.localhost", "port": 3000, "pid": 123, "retired": value}]
+                self.write()
+                with self.assertRaisesRegex(router.RouterNotReady, "retirement"):
+                    self.verify()
+                self.tls.assert_not_called()
+
     def test_conflicting_or_invalid_routes_are_rejected(self) -> None:
         for entry in [
-            {"hostname": "admin.trr.localhost", "port": 3000, "pid": 123},
+            {"hostname": "admin.trr.localhost", "port": 3000, "pid": 123, "retired": False},
             {"hostname": "trr.localhost:7443", "port": 3000, "pid": 123},
             {"hostname": "trr.localhost", "port": 0, "pid": 123},
             {"hostname": "thb.localhost", "port": 4747, "pid": 123},

@@ -1604,7 +1604,7 @@ start_trr_backend() {
   local social_stage_comments="$WORKSPACE_SOCIAL_WORKER_COMMENTS"
   local social_stage_media_mirror="$WORKSPACE_SOCIAL_WORKER_MEDIA_MIRROR"
   local social_stage_comment_media_mirror="$WORKSPACE_SOCIAL_WORKER_COMMENT_MEDIA_MIRROR"
-  local backend_exec_command="exec env PORTLESS_WILDCARD=1 portless api.trr --app-port \"$TRR_BACKEND_PORT\" -- \"$BASH_BIN\" ./start-api.sh"
+  local backend_exec_command="exec env PORTLESS_WILDCARD=1 PATH=\"\$TRR_PORTLESS_NODE_DIR:\$PATH\" \"\$TRR_PORTLESS_BIN\" api.trr --app-port \"$TRR_BACKEND_PORT\" -- env PATH=\"\$PATH\" \"$BASH_BIN\" ./start-api.sh"
   local social_queue_enabled
   social_queue_enabled="$(workspace_social_queue_enabled)"
 
@@ -1738,7 +1738,7 @@ start_trr_app() {
   if [[ "$WORKSPACE_TRR_APP_DEV_BUNDLER" == "webpack" ]]; then
     trr_app_dev_flag="--webpack"
   fi
-  app_exec_command="exec env PORTLESS_WILDCARD=1 portless trr --app-port \"$TRR_APP_PORT\" -- ./node_modules/.bin/next dev ${trr_app_dev_flag} -p \"$TRR_APP_PORT\" --hostname \"$TRR_APP_HOST\""
+  app_exec_command="exec env PORTLESS_WILDCARD=1 PATH=\"\$TRR_PORTLESS_NODE_DIR:\$PATH\" \"\$TRR_PORTLESS_BIN\" trr --app-port \"$TRR_APP_PORT\" -- env PATH=\"\$PATH\" ./node_modules/.bin/next dev ${trr_app_dev_flag} -p \"$TRR_APP_PORT\" --hostname \"$TRR_APP_HOST\""
   trr_app_postgres_pool_max="$(workspace_projected_app_postgres_pool_max)"
   trr_app_postgres_max_concurrent_operations="$(workspace_projected_app_postgres_max_concurrent_operations)"
 
@@ -1912,13 +1912,7 @@ trap 'cleanup; exit 130' INT
 trap 'cleanup; exit 143' TERM
 
 prepare_workspace_portless_routes() {
-  export PATH="/opt/homebrew/bin:${PATH}"
-  if ! command -v portless >/dev/null 2>&1; then
-    echo "[workspace] ERROR: the portless CLI was not found." >&2
-    echo "[workspace] ERROR: install or repair Portless, then rerun make dev-hybrid." >&2
-    exit 127
-  fi
-
+  trr_portless_bind_cli "workspace"
   echo "[workspace] Preparing Portless wildcard routing for workspace startup..."
   trr_portless_require_proxy_start_allowed "workspace" "$ROOT"
   PORTLESS_REPAIR_ALLOW_NO_ACTIVE_ROUTES=1 bash "$ROOT/scripts/portless-repair.sh"
@@ -1930,7 +1924,7 @@ wait_workspace_portless_routes() {
   local app_route_pattern="https://trr[.]localhost[[:space:]]+->[[:space:]]+(localhost|127[.]0[.]0[.]1):${TRR_APP_PORT}([[:space:]]|$)"
   local api_route_pattern="https://api[.]trr[.]localhost[[:space:]]+->[[:space:]]+(localhost|127[.]0[.]0[.]1):${TRR_BACKEND_PORT}([[:space:]]|$)"
   while (( SECONDS < deadline )); do
-    output="$(portless list 2>/dev/null || true)"
+    output="$(trr_portless_cli list 2>/dev/null || true)"
     if grep -Eq "$app_route_pattern" <<<"$output" \
       && grep -Eq "$api_route_pattern" <<<"$output"; then
       if grep -Eq "https://admin[.]trr[.]localhost(:[0-9]+)?[[:space:]]+->[[:space:]]+" <<<"$output"; then

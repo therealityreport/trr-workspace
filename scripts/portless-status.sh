@@ -2,7 +2,6 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export PATH="/opt/homebrew/bin:${PATH}"
 source "$ROOT_DIR/scripts/lib/portless-startup-check.sh"
 
 status_tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/trr-portless-status.XXXXXX")"
@@ -20,14 +19,10 @@ echo "  App:   https://trr.localhost"
 echo "  API:   https://api.trr.localhost/health/live"
 echo ""
 
-if ! command -v portless >/dev/null 2>&1; then
-  echo "[portless-status] ERROR: portless CLI was not found." >&2
-  echo "[portless-status] Install or repair Portless, then rerun make dev-hybrid." >&2
-  exit 127
-fi
+trr_portless_bind_cli "portless-status"
 
 echo "[portless-status] CLI:"
-if portless --version >"$version_out" 2>"$version_err"; then
+if trr_portless_cli --version >"$version_out" 2>"$version_err"; then
   sed 's/^/  version: /' "$version_out"
 else
   echo "  version: unavailable"
@@ -36,7 +31,7 @@ fi
 
 echo ""
 echo "[portless-status] Service:"
-if portless service status >"$service_out" 2>"$service_err"; then
+if trr_portless_cli service status >"$service_out" 2>"$service_err"; then
   sed 's/^/  /' "$service_out"
 else
   echo "  service status unavailable"
@@ -60,7 +55,7 @@ fi
 
 echo ""
 echo "[portless-status] Routes:"
-if portless list >"$routes_out" 2>"$routes_err"; then
+if trr_portless_cli list >"$routes_out" 2>"$routes_err"; then
   sed 's/^/  /' "$routes_out"
 else
   echo "  route list unavailable"
@@ -69,7 +64,7 @@ fi
 
 echo ""
 echo "[portless-status] Browser-test readiness:"
-routes="$(portless list 2>/dev/null || true)"
+routes="$(trr_portless_cli list 2>/dev/null || true)"
 if [[ "$wildcard_proxy_ready" != "1" ]]; then
   echo "  blocked: wildcard proxy is not running"
 elif ! grep -Eq "https://trr[.]localhost[[:space:]]+->[[:space:]]+(localhost|127[.]0[.]0[.]1):[0-9]+" <<<"$routes"; then

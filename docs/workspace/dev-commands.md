@@ -40,7 +40,7 @@ must not run alongside the normal TRR app/API launcher.
 - `make dev-hybrid-media-safe-comments` — Portless media-safe startup biased toward comment media mirror lanes; uses post media mirror `1` and comment media mirror `3`
 - `make dev-hybrid-media-safe-bravotv` — Portless Bravo pending-media drain preset; blocks on stale media claims, then starts post discovery `0`, comments `2`, post media mirror `4`, and comment media mirror `1`
 - `make dev-portless` — start the Next.js app, FastAPI backend, and Wordle through separate Portless-managed sessions (`https://trr.localhost`, admin at `https://admin.trr.localhost`, backend at `https://api.trr.localhost`, Wordle at `https://wordle.trr.localhost`)
-- `make stop-portless` — stop the managed Portless web/API/Wordle sessions
+- `make stop-portless` — stop the web/API/Wordle screen sessions with verified records from this checkout
 - `make portless-repair` — repair clean local URL routing by removing stale TRR static aliases and preserving admin routing through Portless wildcard forwarding
 - `make open-admin` — open the clean Portless admin dashboard (`https://admin.trr.localhost`)
 - `PROFILE=social-debug make dev` — tracked low-pressure social-profile validation lane; uses the same launcher but projects reduced app pool settings and lighter social dispatch caps without relying on ignored app-local env files
@@ -453,6 +453,9 @@ Prefer isolated remote Supabase branches or disposable projects for development 
 Use `make dev` for the normal TRR dev loop, especially social scraping tests that need Modal, Scrapling, and clean browser URLs. Use `make dev-local` only when the task explicitly needs local-only worker behavior with remote workers disabled. Use `make dev-cloud` when the task needs the explicit cloud/session path without local direct DB behavior. All of these keep the same Portless app/admin/API URLs.
 
 `make dev-hybrid` remains as the explicit name for the default `make dev` path. Use `make dev-portless` only when Wordle or separate Portless-managed screen sessions are the target; it is not a separate URL mode for normal TRR dev.
+
+The dedicated launcher checks the route registry, screen session names, and the Next.js dev lock before it starts. If a route or session is occupied, use `make portless-status` to inspect it and stop it with the launcher that started it. Use `make stop-portless` for sessions recorded by this checkout. For older sessions without a record, confirm the owner and stop the session from its original terminal. An open Next.js dev lock indicates an existing dev process. Stop that process from its own launcher.
+
 
 Use `/Users/thomashulihan/Projects/TRR/docs/workspace/portless-clean-urls.md` as the shared Portless runbook snippet. It owns the current clean app, admin, API, and repair URLs.
 

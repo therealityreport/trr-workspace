@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 APP_DIR="$ROOT_DIR/TRR-APP"
 LOG_DIR="$ROOT_DIR/.logs/workspace"
-STATE_FILE="$LOG_DIR/portless-managed.env"
+STATE_DIR="$LOG_DIR/portless-managed"
 WEB_SESSION="${TRR_PORTLESS_WEB_SESSION:-trr-portless-web}"
 API_SESSION="${TRR_PORTLESS_API_SESSION:-trr-portless-api}"
 WORDLE_SESSION="${TRR_PORTLESS_WORDLE_SESSION:-trr-portless-wordle}"
@@ -12,18 +12,9 @@ WEB_LOG="$LOG_DIR/portless-web.log"
 API_LOG="$LOG_DIR/portless-api.log"
 WORDLE_LOG="$LOG_DIR/portless-wordle.log"
 READY_TIMEOUT_SECONDS="${TRR_PORTLESS_READY_TIMEOUT_SECONDS:-45}"
-if [[ -n "${PORTLESS_PORT:-}" && "${PORTLESS_PORT}" != "443" ]]; then
-  cat >&2 <<EOF
-[dev-portless] ERROR: PORTLESS_PORT=${PORTLESS_PORT} would publish numbered TRR dev URLs.
-[dev-portless] ERROR: unset PORTLESS_PORT and use clean Portless URLs:
-  https://admin.trr.localhost
-  https://trr.localhost
-  https://api.trr.localhost/health/live
-EOF
-  exit 2
-fi
 
-export PATH="/opt/homebrew/bin:${PATH}"
+# Keep the caller's preferred CLI and Node ahead of the Homebrew fallback.
+export PATH="$PATH:/opt/homebrew/bin"
 
 usage() {
   cat <<EOF
@@ -36,201 +27,287 @@ Starts TRR clean local URLs through Portless as separate managed sessions:
 EOF
 }
 
+fail() {
+  echo "[dev-portless] ERROR: $*" >&2
+  return 2
+}
+
 require_command() {
-  local name="$1"
-  if ! command -v "$name" >/dev/null 2>&1; then
-    echo "[dev-portless] ERROR: required command '$name' was not found." >&2
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "[dev-portless] ERROR: required command '$1' was not found." >&2
     exit 127
   fi
 }
 
-screen_session_running() {
-  local session="$1"
-  local sessions
-  sessions="$(screen -ls 2>/dev/null || true)"
-  grep -Eq "[[:space:]][0-9]+\\.${session}[[:space:]]" <<<"$sessions"
+validate_session_names() {
+  local session
+  for session in "$WEB_SESSION" "$API_SESSION" "$WORDLE_SESSION"; do
+    if ! [[ "$session" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+      fail "Invalid screen session name: $session"
+      return
+    fi
+  done
+  if [[ "$WEB_SESSION" == "$API_SESSION" || "$WEB_SESSION" == "$WORDLE_SESSION" || "$API_SESSION" == "$WORDLE_SESSION" ]]; then
+    fail "Web, API, and Wordle must have distinct screen session names."
+  fi
 }
 
-stop_screen_session() {
-  local session="$1"
-  local sessions
-  sessions="$(screen -ls 2>/dev/null | awk -v name="$session" '$1 ~ "^[0-9]+\\." name "$" { print $1 }' || true)"
-  if [[ -z "$sessions" ]]; then
+screen_ids() {
+  local output status=0
+  output="$(LC_ALL=C screen -ls 2>&1)" || status=$?
+  if [[ "$status" == 0 || "$status" == 1 ]]; then
+    case "$output" in
+      "No Sockets found in "*) return 0 ;;
+      "There is a screen on:"*|"There are screens on:"*) ;;
+      *) fail "Could not verify current screen sessions."; return ;;
+    esac
+  else
+    fail "Could not verify current screen sessions."
+    return
+  fi
+  awk '$1 ~ /^[0-9]+[.]/ { print $1 }' <<< "$output"
+}
+
+screen_stamp() {
+  LC_ALL=C TZ=UTC ps -p "$1" -o lstart= 2>/dev/null
+}
+
+owned_screen() {
+  local screen_id="$1" record="$STATE_DIR/$1" stamp
+  [[ -f "$record" ]] || return 1
+  stamp="$(screen_stamp "${screen_id%%.*}")" || return 1
+  [[ -n "$stamp" && "$(cat "$record")" == "$(printf '%s\n%s\n' "$ROOT_DIR" "$stamp")" ]]
+}
+
+stop_owned_screen() {
+  local screen_id="$1" ids attempt
+  ids="$(screen_ids)" || return
+  if ! grep -Fxq "$screen_id" <<< "$ids"; then
     return 0
   fi
-
-  while IFS= read -r screen_id; do
-    [[ -z "$screen_id" ]] && continue
-    echo "[dev-portless] Stopping existing screen session: $screen_id"
-    screen -S "$screen_id" -X quit >/dev/null 2>&1 || true
-  done <<< "$sessions"
+  if ! owned_screen "$screen_id"; then
+    fail "Screen session $screen_id is not verified as owned by this checkout. It is still running."
+    return
+  fi
+  # Send SIGINT through the session's terminal so Portless can stop its child
+  # and unregister its routes. Quitting Screen alone can leave children alive.
+  if ! screen -S "$screen_id" -p 0 -X stuff $'\003'; then
+    fail "Could not interrupt the verified screen session $screen_id."
+    return
+  fi
+  for ((attempt = 0; attempt < 50; attempt++)); do
+    ids="$(screen_ids)" || return
+    if ! grep -Fxq "$screen_id" <<< "$ids"; then
+      rm -f -- "$STATE_DIR/$screen_id"
+      echo "[dev-portless] Stopped $screen_id"
+      return 0
+    fi
+    sleep 0.1
+  done
+  fail "Screen session $screen_id has not exited. Review it from its original terminal."
 }
 
 stop_sessions() {
-  require_command screen
-  stop_screen_session "$WEB_SESSION"
-  stop_screen_session "$API_SESSION"
-  stop_screen_session "$WORDLE_SESSION"
-  if command -v portless >/dev/null 2>&1; then
-    stop_stale_portless_route_owners
-  fi
-  rm -f "$STATE_FILE"
+  local ids screen_id result=0
+  ids="$(screen_ids)" || return
+  while IFS= read -r screen_id; do
+    case "${screen_id#*.}" in
+      "$WEB_SESSION"|"$API_SESSION"|"$WORDLE_SESSION")
+        stop_owned_screen "$screen_id" || result=$?
+        ;;
+    esac
+  done <<< "$ids"
+  return "$result"
 }
 
 portless_status() {
+  local ids session screen_id label
+  ids="$(screen_ids)" || return
   echo "[dev-portless] Managed sessions:"
-  if screen_session_running "$WEB_SESSION"; then
-    echo "  web: running ($WEB_SESSION)"
-  else
-    echo "  web: stopped ($WEB_SESSION)"
-  fi
-  if screen_session_running "$API_SESSION"; then
-    echo "  api: running ($API_SESSION)"
-  else
-    echo "  api: stopped ($API_SESSION)"
-  fi
-  if screen_session_running "$WORDLE_SESSION"; then
-    echo "  wordle: running ($WORDLE_SESSION)"
-  else
-    echo "  wordle: stopped ($WORDLE_SESSION)"
-  fi
+  for session in "$WEB_SESSION" "$API_SESSION" "$WORDLE_SESSION"; do
+    label=stopped
+    while IFS= read -r screen_id; do
+      [[ "${screen_id#*.}" == "$session" ]] || continue
+      label="occupied by a session without verified ownership"
+      if owned_screen "$screen_id"; then
+        label=running
+      fi
+      break
+    done <<< "$ids"
+    echo "  $session: $label"
+  done
   echo
   echo "[dev-portless] Portless routes:"
-  portless list || true
+  portless list
 }
 
-stop_stale_next_lock_holder() {
-  local lock_file="$APP_DIR/apps/web/.next/dev/lock"
-  if [[ ! -e "$lock_file" ]] || ! command -v lsof >/dev/null 2>&1; then
-    return 0
-  fi
-
-  local pids
-  pids="$(lsof -t "$lock_file" 2>/dev/null | sort -u || true)"
-  if [[ -z "$pids" ]]; then
-    return 0
-  fi
-
-  echo "[dev-portless] Clearing stale TRR-APP Next dev lock before starting Portless web..."
-  while IFS= read -r pid; do
-    [[ -z "$pid" ]] && continue
-    local command_line
-    command_line="$(ps -p "$pid" -o command= 2>/dev/null || true)"
-    echo "[dev-portless]   terminating lock holder pid=$pid ${command_line}"
-    kill "$pid" >/dev/null 2>&1 || true
-  done <<< "$pids"
-
-  sleep 1
+read_routes() {
+  NO_COLOR=1 FORCE_COLOR=0 python3 "$ROOT_DIR/scripts/lib/portless-managed-routes.py" "$TRR_PORTLESS_BIN" \
+    trr.localhost admin.trr.localhost api.trr.localhost wordle.trr.localhost
 }
 
-stop_stale_portless_route_owners() {
-  local output
-  local route_owner_pattern='^[[:space:]]*https://([a-zA-Z0-9.-]+)\.localhost(:[0-9]+)?[[:space:]]+->[[:space:]].*\(pid[[:space:]]+([0-9]+)\)'
-  output="$(portless list 2>/dev/null || true)"
-  if [[ -z "$output" ]]; then
+check_conflicts() {
+  local routes ids screen_id url
+  routes="$(read_routes)" || return
+  if [[ -n "$routes" ]]; then
+    while IFS=$'\t' read -r url _; do
+      echo "[dev-portless] Occupied route: $url" >&2
+    done <<< "$routes"
+    fail "Use make portless-status to identify the owner. Stop it through its launcher before starting TRR."
+    return
+  fi
+  ids="$(screen_ids)" || return
+  while IFS= read -r screen_id; do
+    case "${screen_id#*.}" in
+      "$WEB_SESSION"|"$API_SESSION"|"$WORDLE_SESSION")
+        fail "Screen session $screen_id already exists. Stop it through its launcher before starting TRR."
+        return
+        ;;
+    esac
+  done <<< "$ids"
+}
+
+check_next_lock() {
+  local lock_file="$APP_DIR/apps/web/.next/dev/lock" holders status=0
+  [[ -e "$lock_file" ]] || return 0
+  require_command lsof
+  holders="$(lsof -t "$lock_file" 2>&1)" || status=$?
+  if (( status == 1 )) && [[ -z "$holders" ]]; then
+    # Next.js owns lock recovery. Leave the lock file in place.
     return 0
   fi
+  fail "Could not verify that the Next.js dev lock is idle. Check the existing dev server with lsof."
+}
 
-  while IFS= read -r line; do
-    [[ -z "$line" ]] && continue
-    if [[ "$line" =~ $route_owner_pattern ]]; then
-      local route="${BASH_REMATCH[1]}"
-      local pid="${BASH_REMATCH[3]}"
-      case "$route" in
-        trr|api.trr|admin.trr|wordle.trr)
-          if kill -0 "$pid" >/dev/null 2>&1; then
-            echo "[dev-portless] Terminating stale Portless route owner: $route pid=$pid"
-            kill "$pid" >/dev/null 2>&1 || true
-          fi
-          ;;
-      esac
+launch_session() {
+  local session="$1" role="$2" log_file="$3" pid screen_id stamp ids
+  : >> "$log_file"
+  # -DmS runs detached without forking. The launch PID is also the screen socket PID.
+  screen -c /dev/null -DmS "$session" /bin/bash -lc '
+    set -euo pipefail
+    export PATH="$1" TRR_PORTLESS_BIN="$2"
+    source "$3/scripts/lib/node-baseline.sh"
+    cd "$3/TRR-APP"
+    case "$4" in
+      api) trr_pnpm "$PWD" run api:portless ;;
+      web) trr_pnpm "$PWD" run dev:portless ;;
+      wordle)
+        PORTLESS_WILDCARD=1 "$TRR_PORTLESS_BIN" wordle.trr --app-port 5173 -- /bin/bash -c '\''
+          set -euo pipefail
+          source "$1/scripts/lib/node-baseline.sh"
+          trr_pnpm "$PWD" -C apps/vue-wordle run dev
+        '\'' bash "$3"
+        ;;
+    esac 2>&1 | tee -a "$5"
+  ' bash "$PATH" "$TRR_PORTLESS_BIN" "$ROOT_DIR" "$role" "$log_file" </dev/null >/dev/null 2>&1 &
+  pid=$!
+  screen_id="$pid.$session"
+  local attempt
+  for ((attempt = 0; attempt < 20; attempt++)); do
+    ids="$(screen_ids)" || return
+    if grep -Fxq "$screen_id" <<< "$ids"; then
+      stamp="$(screen_stamp "$pid")" || return
+      [[ -n "$stamp" ]] || return 1
+      (umask 077; printf '%s\n%s\n' "$ROOT_DIR" "$stamp" > "$STATE_DIR/$screen_id") || return
+      STARTED_SCREEN_IDS+=("$screen_id")
+      printf '[dev-portless] Started %s\n[dev-portless]   log: %s\n' "$screen_id" "$log_file"
+      return 0
     fi
-  done <<< "$output"
+    sleep 0.1
+  done
+  fail "Could not verify the newly started $session screen session. Check $log_file."
 }
 
-start_screen_session() {
-  local session="$1"
-  local log_file="$2"
-  local command="$3"
-
-  : > "$log_file"
-  screen -dmS "$session" /bin/bash -lc "$command"
-  echo "[dev-portless] Started $session"
-  echo "[dev-portless]   log: $log_file"
+route_belongs_to_screen() {
+  local pid="$1" screen_id="$2" parent
+  owned_screen "$screen_id" || return 1
+  while (( pid > 1 )); do
+    if [[ "$pid" == "${screen_id%%.*}" ]]; then
+      return 0
+    fi
+    parent="$(ps -p "$pid" -o ppid= 2>/dev/null)" || return 1
+    [[ "$parent" =~ ^[[:space:]]*([0-9]+)[[:space:]]*$ ]] || return 1
+    parent="${BASH_REMATCH[1]}"
+    [[ "$parent" != "$pid" ]] || return 1
+    pid="$parent"
+  done
+  return 1
 }
 
 wait_for_routes() {
   local deadline=$((SECONDS + READY_TIMEOUT_SECONDS))
-  local output=""
-
+  local routes url pid count index
   while (( SECONDS < deadline )); do
-    output="$(portless list 2>/dev/null || true)"
-    if grep -Eq "https://trr\.localhost(:[0-9]+)?[[:space:]]+->[[:space:]]+" <<< "$output" && grep -Eq "https://api\.trr\.localhost(:[0-9]+)?[[:space:]]+->[[:space:]]+" <<< "$output" && grep -Eq "https://wordle\.trr\.localhost(:[0-9]+)?[[:space:]]+->[[:space:]]+" <<< "$output"; then
-      echo "$output"
+    routes="$(read_routes)" || return
+    count=0
+    while IFS=$'\t' read -r url pid; do
+      case "$url" in
+        "") continue ;;
+        https://api.trr.localhost) index=0 ;;
+        https://trr.localhost) index=1 ;;
+        https://wordle.trr.localhost) index=2 ;;
+        *) fail "Unexpected route during startup: $url"; return ;;
+      esac
+      if ! route_belongs_to_screen "$pid" "${STARTED_SCREEN_IDS[index]}"; then
+        fail "Route $url is not owned by its newly started session."
+        return
+      fi
+      count=$((count + 1))
+    done <<< "$routes"
+    if (( count == 3 )); then
       return 0
     fi
     sleep 1
   done
-
-  echo "$output"
   return 1
 }
 
-write_state_file() {
-  mkdir -p "$LOG_DIR"
-  cat > "$STATE_FILE" <<EOF
-TRR_PORTLESS_WEB_SESSION="$WEB_SESSION"
-TRR_PORTLESS_API_SESSION="$API_SESSION"
-TRR_PORTLESS_WORDLE_SESSION="$WORDLE_SESSION"
-TRR_PORTLESS_WEB_LOG="$WEB_LOG"
-TRR_PORTLESS_API_LOG="$API_LOG"
-TRR_PORTLESS_WORDLE_LOG="$WORDLE_LOG"
-TRR_PORTLESS_ADMIN_URL="https://admin.trr.localhost"
-TRR_PORTLESS_APP_URL="https://trr.localhost"
-TRR_PORTLESS_API_URL="https://api.trr.localhost/health/live"
-TRR_PORTLESS_WORDLE_URL="https://wordle.trr.localhost"
-EOF
+cleanup_failed_start() {
+  local screen_id
+  [[ -n "${STARTED_SCREEN_IDS[0]:-}" ]] || return 0
+  for screen_id in "${STARTED_SCREEN_IDS[@]}"; do
+    stop_owned_screen "$screen_id" || true
+  done
 }
 
 start_sessions() {
+  if [[ -n "${PORTLESS_PORT:-}" && "$PORTLESS_PORT" != "443" ]]; then
+    fail "PORTLESS_PORT=$PORTLESS_PORT would publish numbered TRR URLs. Unset PORTLESS_PORT before starting."
+    return
+  fi
   require_command portless
-  require_command screen
-
-  mkdir -p "$LOG_DIR"
-  stop_sessions
-  stop_stale_portless_route_owners
-  stop_stale_next_lock_holder
-
-  echo "[dev-portless] Repairing Portless wildcard route state..."
-  PORTLESS_REPAIR_ALLOW_NO_ACTIVE_ROUTES=1 bash "$ROOT_DIR/scripts/portless-repair.sh"
-
-  # shellcheck disable=SC1091
+  require_command python3
   source "$ROOT_DIR/scripts/lib/node-baseline.sh"
   trr_ensure_node_baseline_or_exit "dev-portless" "$APP_DIR"
+  TRR_PORTLESS_BIN="$(type -P portless)"
+  if [[ "$TRR_PORTLESS_BIN" != /* ]]; then
+    fail "Portless must resolve to an absolute executable path."
+    return
+  fi
+  "$TRR_PORTLESS_BIN" --version >/dev/null
+  export TRR_PORTLESS_BIN
 
-  echo
+  check_conflicts
+  check_next_lock
+  echo "[dev-portless] Checking Portless wildcard routing..."
+  PORTLESS_REPAIR_ALLOW_NO_ACTIVE_ROUTES=1 bash "$ROOT_DIR/scripts/portless-repair.sh"
+  # The router may have exposed routes in a different registry after startup.
+  check_conflicts
+
+  mkdir -p "$STATE_DIR"
   node "$APP_DIR/scripts/portless-banner.mjs"
 
-  local api_command web_command wordle_command
-  api_command="set -euo pipefail; export PATH=\"/opt/homebrew/bin:\$PATH\"; source \"$ROOT_DIR/scripts/lib/node-baseline.sh\"; cd \"$APP_DIR\"; trr_pnpm \"$APP_DIR\" run api:portless 2>&1 | tee -a \"$API_LOG\""
-  web_command="set -euo pipefail; export PATH=\"/opt/homebrew/bin:\$PATH\"; source \"$ROOT_DIR/scripts/lib/node-baseline.sh\"; cd \"$APP_DIR\"; trr_pnpm \"$APP_DIR\" run dev:portless 2>&1 | tee -a \"$WEB_LOG\""
-  wordle_command="set -euo pipefail; export PATH=\"/opt/homebrew/bin:\$PATH\"; source \"$ROOT_DIR/scripts/lib/node-baseline.sh\"; cd \"$APP_DIR\"; PORTLESS_WILDCARD=1 portless wordle.trr --force --app-port 5173 bash -lc 'source \"$ROOT_DIR/scripts/lib/node-baseline.sh\"; cd \"$APP_DIR\"; trr_pnpm \"$APP_DIR\" -C apps/vue-wordle run dev' 2>&1 | tee -a \"$WORDLE_LOG\""
+  STARTED_SCREEN_IDS=()
+  trap cleanup_failed_start EXIT
+  launch_session "$API_SESSION" api "$API_LOG"
+  launch_session "$WEB_SESSION" web "$WEB_LOG"
+  launch_session "$WORDLE_SESSION" wordle "$WORDLE_LOG"
 
-  start_screen_session "$API_SESSION" "$API_LOG" "$api_command"
-  start_screen_session "$WEB_SESSION" "$WEB_LOG" "$web_command"
-  start_screen_session "$WORDLE_SESSION" "$WORDLE_LOG" "$wordle_command"
-  write_state_file
-
-  echo
-  echo "[dev-portless] Waiting for managed Portless routes..."
   if ! wait_for_routes; then
-    echo "[dev-portless] WARNING: routes were not ready within ${READY_TIMEOUT_SECONDS}s." >&2
-    echo "[dev-portless] Check logs:" >&2
-    echo "[dev-portless]   $API_LOG" >&2
-    echo "[dev-portless]   $WEB_LOG" >&2
-    echo "[dev-portless]   $WORDLE_LOG" >&2
+    echo "[dev-portless] Routes did not become ready. Check $API_LOG, $WEB_LOG, and $WORDLE_LOG." >&2
     exit 1
   fi
+  trap - EXIT
 
   cat <<EOF
 
@@ -240,11 +317,6 @@ start_sessions() {
   API:   https://api.trr.localhost/health/live
   Wordle: https://wordle.trr.localhost
 
-[dev-portless] Logs:
-  Web: $WEB_LOG
-  API: $API_LOG
-  Wordle: $WORDLE_LOG
-
 [dev-portless] Stop:
   $0 stop
 EOF
@@ -252,14 +324,19 @@ EOF
 
 case "${1:-start}" in
   start)
+    require_command screen
+    validate_session_names
     start_sessions
     ;;
   stop|--stop)
+    require_command screen
+    validate_session_names
     stop_sessions
     ;;
   status|--status)
     require_command portless
     require_command screen
+    validate_session_names
     portless_status
     ;;
   help|-h|--help)

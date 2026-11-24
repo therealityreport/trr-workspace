@@ -137,6 +137,10 @@ def verify_router(
     names: set[str] = set()
     for route in routes:
         _require(isinstance(route, dict), "Managed router route is invalid")
+        retired = route.get("retired", False)
+        _require(type(retired) is bool, "Managed router route retirement flag is invalid")
+        if retired:
+            continue
         hostname, port, owner = route.get("hostname"), route.get("port"), route.get("pid")
         _require(isinstance(hostname, str) and hostname.endswith(".localhost")
                  and hostname not in names and len(hostname) <= 253

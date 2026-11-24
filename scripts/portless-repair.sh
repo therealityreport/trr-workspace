@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export PATH="/opt/homebrew/bin:${PATH}"
+export PATH="$PATH:/opt/homebrew/bin"
 source "$ROOT_DIR/scripts/lib/portless-startup-check.sh"
 if [[ -n "${PORTLESS_PORT:-}" && "${PORTLESS_PORT}" != "443" ]]; then
   cat >&2 <<EOF
@@ -15,7 +15,7 @@ EOF
   exit 2
 fi
 
-if ! command -v portless >/dev/null 2>&1; then
+if ! command -v "${TRR_PORTLESS_BIN:-portless}" >/dev/null 2>&1; then
   echo "[portless-repair] portless CLI was not found. Install/start Portless, then rerun make portless-repair." >&2
   exit 127
 fi
@@ -34,28 +34,28 @@ fi
 if trr_portless_has_wildcard_proxy; then
   echo "[portless-repair] Portless proxy is already running in wildcard mode."
 else
-  trr_portless_require_proxy_start_allowed "portless-repair" "$ROOT_DIR"
+  (trr_portless_require_proxy_start_allowed "portless-repair" "$ROOT_DIR")
   # The helper may have observed a human restoring the router after our first check.
   if trr_portless_has_wildcard_proxy; then
     echo "[portless-repair] Portless proxy became ready; keeping the existing owner."
   else
     trr_portless_require_no_managed_owner "portless-repair"
     proxy_args=(--wildcard)
-    portless proxy start "${proxy_args[@]}"
+    trr_portless_cli proxy start "${proxy_args[@]}"
   fi
 fi
 
 echo "[portless-repair] Removing stale static TRR aliases so managed routes own clean URLs..."
-python3 "$ROOT_DIR/scripts/portless-repair-aliases.py"
+PATH="${TRR_PORTLESS_NODE_DIR:+$TRR_PORTLESS_NODE_DIR:}$PATH" python3 "$ROOT_DIR/scripts/portless-repair-aliases.py"
 
 if [[ "${PORTLESS_SYNC_HOSTS:-1}" == "0" ]]; then
   echo "[portless-repair] Skipping hosts sync because PORTLESS_SYNC_HOSTS=0."
 else
   echo "[portless-repair] Syncing hosts for Portless clean URLs..."
-  portless hosts sync
+  trr_portless_cli hosts sync
 fi
 
-routes="$(portless list || true)"
+routes="$(trr_portless_cli list || true)"
 if grep -Eq 'https://(admin[.]trr|trr|api[.]trr)[.]localhost:[0-9]+' <<<"$routes"; then
   cat >&2 <<EOF
 [portless-repair] ERROR: numeric TRR Portless routes are active. Clean URLs are required.
