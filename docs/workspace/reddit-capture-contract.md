@@ -93,6 +93,13 @@ Archive coverage is complete when the tree is exhausted, the archive-reported co
 met, and all eligible IDs are stored for the requested post. Current Reddit coverage is
 verified separately. OAuth is the default and can be selected explicitly.
 
+Archive comment targets report removed and deleted body markers separately. The
+worker stores dated status observations with the comment ID, parent ID when known,
+and source. Reruns add observations and preserve previously saved comment rows.
+An archive marker alone leaves the canonical comment unchanged. A confirmed Reddit
+removal or deletion redacts the text and author while retaining the comment row,
+its relationships, and status history.
+
 ## Window discovery coverage
 
 Window status is derived from discovery evidence for the effective date ranges
