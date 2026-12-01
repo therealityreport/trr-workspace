@@ -27,6 +27,13 @@ admin proxy preserves that route family and command idempotency keys.
 
 ## Evidence and media
 
+Instagram post detail exposes `reported_reply_count` and `saved_reply_count`.
+The canonical writer retains the source count for top-level comments when
+Instagram supplies one. An unrecorded source count is null. The saved count
+comes from the direct replies returned by TRR. The legacy `reply_count` remains
+numeric and includes at least the saved reply count. The post's reported
+comment total comes from the separate post-level observation.
+
 Retained-audit reuse binds the run, target, generation, checkpoint, parser and
 complete canonical-row inventory, including tombstones and duplicate
 multiplicity. A later canonical mutation requires a new audit. Reading all
