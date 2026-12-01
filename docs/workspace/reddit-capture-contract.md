@@ -83,7 +83,10 @@ Deployment evidence and operator procedures:
 ## Anonymous comment coverage
 
 An explicit `reddit_provider: "arctic_shift"` comments run uses a bounded archive tree
-and persists collapsed reply IDs with its Postgres checkpoint. Target evidence records the
+and persists collapsed reply IDs with its Postgres checkpoint. When the first tree
+reaches its 1,100-comment cap with replies pending, the worker can try one 1,600-comment
+tree under the same response and rate limits before continuing individual replies.
+Target evidence records the
 archive observation time, reported count, unique observed IDs (as a count), unresolved
 replies, lifecycle exclusions, and eligible comments already present or newly inserted.
 Archive coverage is complete when the tree is exhausted, the archive-reported count is
