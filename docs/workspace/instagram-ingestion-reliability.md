@@ -31,7 +31,9 @@ Instagram post detail exposes `reported_reply_count` and `saved_reply_count`.
 The canonical writer retains the source count for top-level comments when
 Instagram supplies one on the parent or its child connection. The rendered
 scraper can also capture a numeric expander label on a row with a unique
-comment permalink for the target post. TRR exposes that observation as
+comment permalink for the target post. A generic “See all N comments” label
+also requires an explicit parent ID on the control or its controlled thread.
+TRR exposes that observation as
 `expander_reply_count`. When the native numeric count is absent, the expander
 can supply `reported_reply_count` with source `instagram_reply_expander`.
 An unrecorded source count is null. The saved count
