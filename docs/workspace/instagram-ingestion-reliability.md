@@ -29,10 +29,20 @@ admin proxy preserves that route family and command idempotency keys.
 
 Instagram post detail exposes `reported_reply_count` and `saved_reply_count`.
 The canonical writer retains the source count for top-level comments when
-Instagram supplies one. An unrecorded source count is null. The saved count
+Instagram supplies one on the parent or its child connection. The rendered
+scraper can also capture a numeric expander label on a row with a unique
+comment permalink for the target post. TRR exposes that observation as
+`expander_reply_count`. When the native numeric count is absent, the expander
+can supply `reported_reply_count` with source `instagram_reply_expander`.
+An unrecorded source count is null. The saved count
 comes from the direct replies returned by TRR. The legacy `reply_count` remains
 numeric and includes at least the saved reply count. The post's reported
 comment total comes from the separate post-level observation.
+
+Fixed-post inspection reports `collection_complete` independently of the
+retrieval receipt. A post can finish one short after verified public pagination
+from the root through its reply threads. Larger gaps stay open. A one-count
+shortfall preserves existing rows and the original reported and saved counts.
 
 Retained-audit reuse binds the run, target, generation, checkpoint, parser and
 complete canonical-row inventory, including tombstones and duplicate
