@@ -80,6 +80,16 @@ Deployment evidence and operator procedures:
 - [Operator guide](../../TRR-Backend/docs/reddit-capture-v2-operations.md)
 
 
+## Anonymous comment coverage
+
+An explicit `reddit_provider: "arctic_shift"` comments run uses a bounded archive tree
+and persists collapsed reply IDs with its Postgres checkpoint. Target evidence records the
+archive observation time, reported count, unique observed IDs (as a count), unresolved
+replies, lifecycle exclusions, and eligible comments already present or newly inserted.
+Archive coverage is complete when the tree is exhausted, the archive-reported count is
+met, and all eligible IDs are stored for the requested post. Current Reddit coverage is
+verified separately. OAuth is the default and can be selected explicitly.
+
 ## Window discovery coverage
 
 Window status is derived from discovery evidence for the effective date ranges
