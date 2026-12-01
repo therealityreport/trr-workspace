@@ -18,6 +18,28 @@ requires a separate decision based on the recorded retrieval evidence.
 
 ## Incomplete cursors and results
 
+For an explicitly bounded local one-post run, use the existing private manifest,
+state and accounting paths with `validate_fixed_posts.py resume --renew-budget
+--apply`. Set `TRR_INSTAGRAM_LOCAL_WORKER_BUDGET_DIR` to the worker's private
+ledger directory. Add `--queue-only` to run it on the updated exact-run Mac
+worker. The command journals one new deadline and request allowance using the
+frozen limits.
+It keeps the same run, post, checkpoints, committed pages and attempt/request
+history. It clears only `operator_request_limit` and `operator_time_limit`.
+At least one unfinished target must be due. Source cooldowns, other blocks and
+attempt ceilings still apply. Expiry before acquisition consumes no attempt. A
+plain resume or worker restart retains the last allowance and deadline. After
+the source bootstrap, the worker continues the pending reply lanes from the
+checkpoint.
+
+Backend `02d20e6d` was verified on the exact Bravo post `Deh4HvUF111`. Two renewed
+windows on the same run checked its remaining 21 public reply threads and saved
+10 parent-linked replies. The live post-detail endpoint returned 45 saved rows
+and a reported total of 57. The verified release is Modal `v225` in
+`admin-56995/main/trr-backend-jobs`, tagged `ig-fixed-resume-6a63009e`, with `v224`
+available for rollback. The exact-run Mac worker used the verified candidate
+and released its coordinator lease before the existing launcher was restored.
+
 `cursor_stalled` means the public source repeated a pagination cursor. Previously
 committed rows and page evidence remain valid, but the lane is incomplete.
 Ordinary resume does not authorize replaying the broken cursor. An explicit,
