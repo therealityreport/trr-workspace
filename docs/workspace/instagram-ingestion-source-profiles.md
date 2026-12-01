@@ -21,6 +21,12 @@ save the observations. For Reel Actor exports, first check a Reel whose official
 share and repost counts differ. Use `--confirmed-reel-shares` only when the
 Actor count matches shares. Retrying the same saved snapshot is idempotent.
 
+Post detail extraction uses exact like and comment counts from the public
+`og:description` when the same permalink supplies them and its native detail
+payload omits them. TRR retains the HTML provenance on the reported comment
+observation. The comments worker uses that observed total when available.
+The saved comment and reply counters still come from stored rows.
+
 The durable ingestion worker freezes its source profile in each new run intent.
 The profile forms part of the intent hash. Changing process configuration does
 not change an existing run or convert its saved cursors to another source family.
