@@ -1,5 +1,26 @@
 # Instagram ingestion source profiles
 
+## Instagram post engagement
+
+The admin catalog detail returns independent `saved_metrics.reposts` and
+`saved_metrics.shares`. They are nullable. Matching entries in
+`post_details.metrics` identify the provider, source field, and observation time.
+Post Details records native reposts in the private canonical observations.
+An omitted field preserves the last observation. An explicit hidden count is
+unknown in the admin detail. An observed zero is numeric.
+
+Start with at most ten exact shortcodes. From `TRR-Backend`, preview saved evidence
+with `.venv/bin/python -m scripts.socials.instagram.enrich_engagement_counts
+--source retained --shortcode SHORTCODE`. For a Meta Business Discovery check,
+use `--source meta_business_discovery --handle HANDLE` in place of `--source
+retained`. Provide the authorized professional account ID and token through
+`TRR_INSTAGRAM_GRAPH_USER_ID` and `TRR_INSTAGRAM_GRAPH_TOKEN`. The check reads up
+to two pages. A stored provider export can be previewed with `--input` and the
+original timezone-aware `--observed-at`. Use `--apply` on verified results to
+save the observations. For Reel Actor exports, first check a Reel whose official
+share and repost counts differ. Use `--confirmed-reel-shares` only when the
+Actor count matches shares. Retrying the same saved snapshot is idempotent.
+
 The durable ingestion worker freezes its source profile in each new run intent.
 The profile forms part of the intent hash. Changing process configuration does
 not change an existing run or convert its saved cursors to another source family.
