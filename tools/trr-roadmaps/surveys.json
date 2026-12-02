@@ -1,0 +1,291 @@
+{
+  "id": "surveys",
+  "title": "Surveys",
+  "goal": "Take one show survey from season setup to a saved response, then establish a privacy-safe results path.",
+  "baseline": "The November 13 release record covers normalized survey submission, eligibility, and exports. The current normalized player has no public results destination.",
+  "principles": [
+    "Start with one normalized episode survey. Trace a single survey slug and run ID through setup, play, submission, and results.",
+    "Keep legacy results pages, the backend survey API, and normalized app surveys distinct when comparing counts or contracts.",
+    "Use test accounts and synthetic responses for the pilot. Treat the November 13 production receipt as evidence for that release.",
+    "Resolve the public results policy before building the public destination or enabling a results action."
+  ],
+  "stages": [
+    {
+      "id": "baseline",
+      "short": "Contracts and baseline",
+      "title": "Confirm the survey contracts",
+      "when": "First",
+      "goal": "Identify the records that own one episode survey and the evidence that applies to it.",
+      "done": "One fixture has a recorded show, season, survey slug, run ID, and submission owner. The record states who can submit and where results exist today.",
+      "items": [
+        {
+          "id": "S01",
+          "title": "Record existing data ownership",
+          "state": "recorded",
+          "summary": "Firebase owns identity and profiles. Firestore stores editable drafts. PostgreSQL stores submitted responses. The app owns normalized survey CRUD and scheduling.",
+          "check": "The survey/profile contract and domain map identify these boundaries. Legacy submissions use a separate backend service.",
+          "after": [],
+          "sources": ["profile-contract", "domain-routing", "legacy-submissions"]
+        },
+        {
+          "id": "S02",
+          "title": "Record the November 13 acceptance",
+          "state": "recorded",
+          "summary": "The app and Firestore rules release covered test-account eligibility, submission limits, admin scoping, and CSV export.",
+          "check": "The November 13, 2026 production receipt records two synthetic UI submissions and navigation to the survey hub. It also records the unavailable-results message.",
+          "after": ["S01"],
+          "sources": ["profile-contract"]
+        },
+        {
+          "id": "S03",
+          "title": "Trace one normalized survey from setup to storage",
+          "state": "planned",
+          "summary": "Choose one episode fixture and trace its show, season, survey, and run IDs through the admin routes, player, and response store.",
+          "check": "Each tested route resolves the same fixture. The record lists any legacy routes and their separate results contracts.",
+          "after": ["S01", "S02"],
+          "sources": ["domain-routing", "show-template", "normalized-player", "submit-route"]
+        }
+      ]
+    },
+    {
+      "id": "author-and-schedule",
+      "short": "Author and schedule",
+      "title": "Author and schedule one survey",
+      "when": "After the contract check",
+      "goal": "Make a survey operators can preview and open at the expected episode or weekly boundary.",
+      "done": "The survey shows the intended cast and questions, repeat setup keeps one survey, and repeat scheduler calls keep one run for the target window.",
+      "items": [
+        {
+          "id": "S04",
+          "title": "Verify show-to-survey authoring",
+          "state": "planned",
+          "summary": "Create one show and season survey. Verify template questions, links, preview, and duplicate handling. Check cast choices when the selected template uses them.",
+          "check": "The preview reflects the intended season. A repeat create is rejected without a duplicate, and a missing season has a documented outcome.",
+          "after": ["S03"],
+          "sources": ["show-template", "normalized-admin"]
+        },
+        {
+          "id": "S05",
+          "title": "Check the season cast allowed in survey choices",
+          "state": "planned",
+          "summary": "Use the season cast-role record to compare the intended lineup with the questions in the pilot survey.",
+          "check": "The operator can explain every included or excluded cast member, and the preview matches the saved question options.",
+          "after": ["S04"],
+          "sources": ["role-rollout", "show-template"]
+        },
+        {
+          "id": "S06",
+          "title": "Verify the Sunday-to-Monday run boundary",
+          "state": "planned",
+          "summary": "Compare the checked-in Sunday 00:00 UTC cron with the scheduler’s Monday–Sunday UTC window. A Sunday call can select the ending week in current source.",
+          "check": "A boundary fixture and the intended cron configuration produce the expected run. A replay and an already-created week produce no duplicate.",
+          "after": ["S03"],
+          "sources": ["scheduler", "cron"]
+        }
+      ]
+    },
+    {
+      "id": "play-and-submit",
+      "short": "Play and submit",
+      "title": "Prove play, submission, and export",
+      "when": "One active test run",
+      "goal": "Verify that a respondent can resume a draft, submit an eligible response, and get the correct confirmation.",
+      "done": "Two test accounts prove access boundaries. Response rows, eligibility, and the authorized admin export agree for the same run.",
+      "items": [
+        {
+          "id": "S07",
+          "title": "Test eligibility and draft ownership",
+          "state": "planned",
+          "summary": "Walk through sign-in required, no active run, allowed, and limit reached. Switch between two fixture accounts to check draft isolation.",
+          "check": "Each account sees only its own draft and allowance. The player explains why a survey is unavailable.",
+          "after": ["S04", "S06"],
+          "sources": ["profile-contract", "active-run", "firestore-rules"]
+        },
+        {
+          "id": "S08",
+          "title": "Reconcile the saved response and retry outcome",
+          "state": "planned",
+          "summary": "Submit supported answer types, including a matrix. Test a failed eligibility refresh and check that a second response requires the explicit repeat action.",
+          "check": "The stored rows match the survey and run. A saved response remains confirmed after a refresh error. Repeat and limit behavior match the configured rules.",
+          "after": ["S07"],
+          "sources": ["profile-contract", "submit-route", "normalized-player"]
+        },
+        {
+          "id": "S09",
+          "title": "Check the admin CSV for the same run",
+          "state": "planned",
+          "summary": "Compare the authorized export with the fixture rows. Include matrix answers, quoted text, and formula-leading text.",
+          "check": "Counts agree by run and question. An unauthorized or mismatched request returns no export, and stored answer values remain intact.",
+          "after": ["S08"],
+          "sources": ["profile-contract", "normalized-admin"]
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "short": "Results",
+      "title": "Build the normalized results path",
+      "when": "After the saved-response pilot",
+      "goal": "Show eligible aggregates for a published survey using the same run and answer definitions as the player.",
+      "done": "A fixture has reproducible per-question counts and privacy-safe output. The player links only to a released results destination.",
+      "items": [
+        {
+          "id": "S10",
+          "title": "Choose the results owner and release policy",
+          "state": "decision",
+          "summary": "Confirm the result API and page, audience, minimum sample size, and when results can open. Define which question types can appear.",
+          "check": "The selected owner and policy specify open text, small counts, retention, and what users see before results are available.",
+          "after": ["S08", "S09"],
+          "sources": ["profile-contract", "backend-aggregates", "domain-routing"]
+        },
+        {
+          "id": "S11",
+          "title": "Implement and reconcile normalized aggregates",
+          "state": "planned",
+          "summary": "Aggregate the normalized run’s eligible responses with explicit denominators, handling for skipped answers, and supported matrix calculations.",
+          "check": "Known fixture counts match each option and matrix cell. Empty, partial, and low-count fixtures follow the agreed rules.",
+          "after": ["S10"],
+          "sources": ["profile-contract", "normalized-admin", "backend-aggregates"]
+        },
+        {
+          "id": "S12",
+          "title": "Connect the results page and completion action",
+          "state": "planned",
+          "summary": "Connect the normalized player to the verified results destination once results can open. Keep the hub path available.",
+          "check": "Pending and released surveys navigate correctly. The public payload and page contain no respondent IDs, contact fields, or private drafts.",
+          "after": ["S11"],
+          "sources": ["normalized-player", "profile-contract", "firestore-rules"]
+        }
+      ]
+    },
+    {
+      "id": "pilot-release",
+      "short": "Pilot release",
+      "title": "Accept the pilot before expanding",
+      "when": "One survey first",
+      "goal": "Verify the workflow on the intended deployment and keep the evidence and recovery steps together.",
+      "done": "The pilot has a dated receipt for its app revision, run, response count, results, and rollback or hold decision.",
+      "items": [
+        {
+          "id": "S13",
+          "title": "Rehearse the complete pilot",
+          "state": "planned",
+          "summary": "Run the same fixture from authoring and scheduling through play, export, and results on the chosen test environment.",
+          "check": "The receipt includes the tested revision, expected and actual counts, admin and respondent checks, and instructions for recovering or withholding results.",
+          "after": ["S05", "S09", "S12"],
+          "sources": ["profile-contract", "role-rollout", "cron"]
+        },
+        {
+          "id": "S14",
+          "title": "Verify the approved deployment with one survey",
+          "state": "planned",
+          "summary": "After release authorization, verify the exact app and any relevant Firebase rules, then repeat the smallest production check with approved fixtures.",
+          "check": "The intended app and rules revisions are recorded. The pilot behaves as approved and the fixture cleanup or retention is verified.",
+          "after": ["S13"],
+          "sources": ["profile-contract", "cron"]
+        },
+        {
+          "id": "S15",
+          "title": "Revisit legacy survey consolidation",
+          "state": "deferred",
+          "summary": "Inventory remaining consumers before deciding whether historical result routes should move or keep their existing contracts.",
+          "check": "A separate decision covers historical URLs, response ownership, compatibility, and any migration or redirect plan.",
+          "after": ["S14"],
+          "sources": ["domain-routing", "legacy-submissions", "backend-aggregates"]
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Which survey and release window should lead the pilot?",
+      "recommendation": "Choose one episode with known cast and questions. Agree on the time zone and opening window before relying on weekly automation.",
+      "before": "S06"
+    },
+    {
+      "title": "Who can see results, and when?",
+      "recommendation": "Start with reviewed aggregates only. Agree on minimum sample size, treatment of open text, and the release rule before connecting a public results action.",
+      "before": "S10"
+    }
+  ],
+  "sources": {
+    "profile-contract": {
+      "title": "Survey and profile contract",
+      "path": "docs/workspace/survey-profile-contract.md",
+      "url": "https://github.com/therealityreport/trr-workspace/blob/main/docs/workspace/survey-profile-contract.md",
+      "note": "Defines storage, auth, CSV behavior, results availability, and the November 13, 2026 release record."
+    },
+    "domain-routing": {
+      "title": "TRR domain and storage ownership",
+      "path": "docs/workspace/domain-routing.md",
+      "url": "https://github.com/therealityreport/trr-workspace/blob/main/docs/workspace/domain-routing.md",
+      "note": "Identifies the distinct backend and normalized app survey families."
+    },
+    "show-template": {
+      "title": "Create a survey from a show",
+      "path": "TRR-APP/apps/web/src/lib/server/surveys/create-survey-from-show.ts",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/lib/server/surveys/create-survey-from-show.ts",
+      "note": "Writes template fields and links. Handles duplicate creation and optional run setup."
+    },
+    "normalized-admin": {
+      "title": "Normalized survey repository",
+      "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
+      "note": "Owns normalized survey, question, run, and response records used by admin tooling."
+    },
+    "role-rollout": {
+      "title": "Season cast roles release packet",
+      "path": "docs/workspace/release-packets/local-season-survey-roles.json",
+      "url": "https://github.com/therealityreport/trr-workspace/blob/main/docs/workspace/release-packets/local-season-survey-roles.json",
+      "note": "Identifies the app and backend evidence for the local season cast-role change."
+    },
+    "scheduler": {
+      "title": "Survey run scheduler",
+      "path": "TRR-APP/apps/web/src/lib/server/surveys/survey-run-scheduler.ts",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/lib/server/surveys/survey-run-scheduler.ts#L46",
+      "note": "Calculates the Monday–Sunday UTC window and checks for an existing run."
+    },
+    "cron": {
+      "title": "Checked-in survey cron",
+      "path": "TRR-APP/apps/web/vercel.json",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/vercel.json#L10",
+      "note": "Declares a Sunday schedule. The provider's active configuration is a separate check."
+    },
+    "active-run": {
+      "title": "Active run and eligibility API",
+      "path": "TRR-APP/apps/web/src/app/api/surveys/[surveySlug]/active-run/route.ts",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/app/api/surveys/%5BsurveySlug%5D/active-run/route.ts",
+      "note": "Returns the active run and respondent-specific eligibility."
+    },
+    "submit-route": {
+      "title": "Normalized response API",
+      "path": "TRR-APP/apps/web/src/app/api/surveys/[surveySlug]/submit/route.ts",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/app/api/surveys/%5BsurveySlug%5D/submit/route.ts",
+      "note": "Authorizes and saves a normalized response for the selected survey."
+    },
+    "normalized-player": {
+      "title": "Normalized survey play route",
+      "path": "TRR-APP/apps/web/src/app/surveys/n/[surveySlug]/play/page.tsx",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/app/surveys/n/%5BsurveySlug%5D/play/page.tsx",
+      "note": "Uses the shared player and supplies the survey hub as its exit."
+    },
+    "firestore-rules": {
+      "title": "Firestore profile and draft rules",
+      "path": "TRR-APP/firestore.rules",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/firestore.rules",
+      "note": "Defines user ownership and direct-client restrictions for profile and draft data."
+    },
+    "legacy-submissions": {
+      "title": "Backend legacy submission routes",
+      "path": "TRR-Backend/api/routers/v2/survey_submissions.py",
+      "url": "https://github.com/therealityreport/trr-backend/blob/main/api/routers/v2/survey_submissions.py",
+      "note": "Checks authenticated ownership for the legacy submission service."
+    },
+    "backend-aggregates": {
+      "title": "Backend survey result aggregates",
+      "path": "TRR-Backend/api/routers/surveys.py",
+      "url": "https://github.com/therealityreport/trr-backend/blob/main/api/routers/surveys.py#L270",
+      "note": "The backend survey family has an aggregate results endpoint. Its contract is separate from the normalized app player."
+    }
+  }
+}

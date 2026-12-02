@@ -187,6 +187,10 @@ stop-portless:
 portless-status:
 	@bash scripts/portless-status.sh
 
+.PHONY: roadmaps
+roadmaps:
+	portless trr-roadmaps node tools/trr-roadmaps/serve.mjs
+
 portless-repair:
 	@bash scripts/portless-repair.sh
 

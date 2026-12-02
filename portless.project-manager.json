@@ -58,6 +58,29 @@
           }
         }
       ]
+    },
+    {
+      "id": "trr-roadmaps",
+      "name": "trr-roadmaps",
+      "label": "Roadmaps",
+      "detail": "Surveys and Screen Time Analysis planning guides.",
+      "launcher": {
+        "kind": "make-target",
+        "target": "roadmaps"
+      },
+      "routing": "self-managed",
+      "routes": [
+        {
+          "id": "trr-roadmaps",
+          "label": "Roadmaps",
+          "url": "https://trr-roadmaps.localhost/guide.html",
+          "expectedMode": "managed",
+          "health": {
+            "path": "/guide.html",
+            "status": 200
+          }
+        }
+      ]
     }
   ]
 }

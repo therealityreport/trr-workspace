@@ -21,6 +21,14 @@ still keeps its local-only safeguards; it is not silently changed by cleanup.
 The retired aliases `dev-lite`, `dev-full`, and `dev-hybrid-social-safe` should
 be replaced with `make dev`.
 
+## TRR Roadmaps
+
+Start **Roadmaps** in Project Manager or Menu Bar, or run `make roadmaps` from
+the workspace root. The guide serves [Surveys](https://trr-roadmaps.localhost/guide.html#surveys)
+and [Screen Time Analysis](https://trr-roadmaps.localhost/guide.html#screen-time-analysis)
+through the shared local router. It runs independently of the TRR app, backend,
+and database. See the [roadmap source and offline guide](../../tools/trr-roadmaps/README.md).
+
 ## Specialized operator commands
 
 These commands exist for specific worker, recovery, or isolation tasks. They are
