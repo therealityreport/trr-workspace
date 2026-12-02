@@ -80,7 +80,6 @@ button, summary { cursor: pointer; }
 }
 .workstream:hover { background: #ebece5; }
 .workstream[aria-current="page"] { background: var(--paper); color: var(--ink); border-color: var(--line); }
-.workstream[aria-current="page"]::after { margin-left: auto; color: var(--accent-ink); content: "↗"; }
 .workstream-mark { width: .7rem; height: .7rem; border: 1.5px solid #617c32; border-radius: 50%; background: #d5f093; flex: none; }
 .workstream-mark.screen-time-analysis { border-color: #765795; border-radius: .13rem; background: #e4d4fc; }
 .on-page { margin-top: 1.7rem; border-top: 1px solid var(--line); padding-top: 1rem; }
@@ -105,6 +104,7 @@ body[data-roadmap="screen-time-analysis"] .hero { background: #292338; }
   text-wrap: balance;
 }
 .hero .lead { max-width: 42rem; color: #e2e8e1; font-size: clamp(.96rem, 1.3vw, 1.15rem); }
+.plan-link { display: inline-block; margin-top: .8rem; color: var(--accent); font-size: .88rem; }
 .hero-status { border-left: 1px solid #a2a99d61; padding: .15rem 0 .15rem 1.25rem; }
 .hero-status h2 { margin-bottom: .35rem; color: var(--accent); font-size: .73rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
 .hero-status p { color: #e2e8e1; font-size: .88rem; }
@@ -149,6 +149,8 @@ body[data-roadmap="screen-time-analysis"] .hero { background: #292338; }
 .stage-when { color: var(--muted); font-size: .72rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
 .stage-header h3 { margin: .08rem 0 .26rem; font-size: 1.2rem; line-height: 1.25; }
 .stage-goal { color: var(--muted); font-size: .92rem; }
+.stage-owner, .record-title small { display: block; margin-top: .22rem; color: var(--muted); font-size: .79rem; font-weight: 450; }
+.pilot-check { margin: .8rem 0; }
 .stage-work { margin: 0 1.2rem; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .stage-work li + li { border-top: 1px solid var(--line); }
 .stage-exit { margin: .25rem 1.2rem 1rem; padding: .68rem .8rem; border-radius: .3rem; background: var(--ground); font-size: .86rem; }

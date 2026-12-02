@@ -1,216 +1,224 @@
 {
   "id": "screen-time-analysis",
+  "reviewed": "2026-12-02",
   "title": "Screen Time Analysis",
-  "goal": "Take a representative episode clip from verified intake to reviewed cast timings, then prove publication and season totals.",
-  "baseline": "The retained TRR backend runs analysis. An April 2026 receipt records a real upload and completed backend run. Full-toolchain parity for a reviewed clip is still open.",
+  "goal": "Measure how long each cast member appears. Check the method on a short clip, then prove that one full episode contributes the correct seconds to the staff totals.",
+  "baseline": "On April 3, 2026, staff uploaded a 972 MB file and completed an analysis run. The admin page can display show and season totals. Accuracy on a hand-timed sample and a full episode still need a current check.",
   "principles": [
-    "Use the maintained TRR admin, backend, and Modal workflow. Read older Screenalytics reports as historical evidence for their recorded paths.",
-    "Pin the runtime, source asset, cast references, subtitles, configuration, and artifact manifest before comparing timings.",
-    "Record coverage and unresolved identities with the results. Treat empty detector outputs as unverified coverage until the pilot explains them.",
-    "Prove an approved episode and its rollup with a bounded sample. Treat promo and extra footage as separate media types."
+    "Use a short excerpt to test accuracy. Record it as a test asset and keep it out of episode totals. For the publication test, use the full episode, its actual length and its show, season and episode identifiers.",
+    "Measure visible time per person. Two people on screen together can each earn those seconds. Check for repeated detections of the same person, missed faces, unknown identities and cuts between sampled frames.",
+    "Agree on acceptable timing error and identification coverage before looking at the results. Keep the human time log, original output, corrections and approved version together.",
+    "Start with a direct upload and the existing private staff view. A remote link, a public page and a larger season trial are separate choices."
   ],
   "stages": [
     {
       "id": "baseline",
-      "short": "Runtime and pilot",
-      "title": "Confirm the runtime and choose a pilot",
+      "short": "Choose the sample",
+      "title": "Pick a clip and agree on accuracy",
       "when": "First",
-      "goal": "Identify the intended Modal runtime and one approved clip with cast references and a hand-labeled sample.",
-      "done": "The pilot record names the app and worker revisions, environment, source asset, reference cast, comparison sample, and approval for test execution.",
+      "goal": "Choose an approved clip from a known episode. Decide what counts as an appearance and how much timing error is acceptable.",
+      "done": "The operator and reviewer have the source, the target version, a timed reference and a written pass or hold rule.",
       "items": [
         {
           "id": "ST01",
-          "title": "Record the retained execution and operator paths",
+          "title": "Record what the April test proved",
           "state": "recorded",
-          "summary": "The admin tool uses the retained TRR backend for screen-time execution, review, and publication. The standalone Screenalytics runtime is historical for this workflow.",
-          "check": "The Phase 5 handoff names the retained runtime and operator surface. The April UAT records a 972 MB upload and a completed backend-only run.",
+          "summary": "The maintained route goes from the TRR admin page to the TRR backend. The April test covered a real file upload and a completed backend run.",
+          "check": "The April 3 test record identifies the upload and run. The earlier Screenalytics report describes its own version. Neither establishes current timing accuracy.",
           "after": [],
-          "sources": ["phase-five", "april-uat", "operator"]
+          "sources": ["phase-five", "april-uat", "donor-receipt", "operator"]
         },
         {
           "id": "ST02",
-          "title": "Pin the target runtime and pick one pilot clip",
+          "title": "Choose a clip and time it by hand",
           "state": "planned",
-          "summary": "Match the admin proxy to the intended Modal workspace and environment. Select a short, approved episode clip and a hand-labeled comparison sample.",
-          "check": "The pilot records the serving revision, worker target, runtime capabilities, cast and source identifiers, comparison criteria, and expected job scope.",
+          "summary": "Choose an approved excerpt with known cast, people together, cuts and at least one hard-to-identify face. An independent reviewer marks who appears and for how long.",
+          "check": "Record the source, cast, test environment, app and worker versions, frame sampling interval, allowed timing error and minimum coverage before comparing the machine result.",
           "after": ["ST01"],
-          "sources": ["deployment-targets", "analysis-dispatch", "deployed-smoke", "parity-backlog"]
+          "sources": ["deployment-targets", "analysis-dispatch", "runtime", "parity-backlog"]
         }
-      ]
+      ],
+      "owner": "Analysis operator and timing reviewer"
     },
     {
       "id": "intake",
-      "short": "Media and subtitles",
-      "title": "Verify media and subtitle intake",
-      "when": "After selecting the clip",
-      "goal": "Get one correctly owned media asset and usable subtitle evidence into the run workflow.",
-      "done": "One pilot asset has verifiable provenance, a stable ID, correct episode classification, and a recorded subtitle track or missing-track outcome.",
+      "short": "Prepare the footage",
+      "title": "Check the footage and its labels",
+      "when": "Before analysis",
+      "goal": "Upload the sample, verify its owner and duration, and record whether usable subtitles exist.",
+      "done": "The right asset can be reopened. Staff know whether subtitle-dependent checks are possible.",
       "items": [
         {
           "id": "ST03",
-          "title": "Verify upload or import for the pilot asset",
+          "title": "Upload and identify the test clip",
           "state": "planned",
-          "summary": "Use the pilot’s supported intake path. Confirm promotion, show and episode ownership, media classification, and behavior if the page reloads.",
-          "check": "A completed intake resolves the same asset after a reload. A failed or invalid intake creates no usable duplicate asset.",
+          "summary": "Choose Extras in the uploader for the stand-alone excerpt. Verify duration, show, season and asset ID, and record the source episode. Reserve the Episode classification for the whole episode in this trial.",
+          "check": "The same file and identifiers survive a reload. A failed or repeated upload leaves no ambiguous asset selected for publication.",
           "after": ["ST02"],
-          "sources": ["admin-api", "operator", "april-uat"]
+          "sources": ["operator", "admin-api", "publications"]
         },
         {
           "id": "ST04",
-          "title": "Verify the subtitle track and its timestamps",
+          "title": "Check whether subtitles can be used",
           "state": "planned",
-          "summary": "Extract or select the pilot’s subtitle track. Check its source, language, time alignment, and the operator’s missing-track state.",
-          "check": "The active track belongs to the pilot asset and aligns with a sampled segment. Any missing or failed track is visible to the operator.",
+          "summary": "If a subtitle track exists, check its source, language and timestamps against the footage. Record an absent or unusable track.",
+          "check": "The operator knows which track belongs to the asset. Face timing can proceed without subtitles. Hold any measurement that relies on a missing or misaligned track.",
           "after": ["ST03"],
-          "sources": ["subtitle-dispatch", "admin-api", "operator"]
+          "sources": ["operator", "subtitle-dispatch", "admin-api"]
         },
         {
           "id": "ST05",
-          "title": "Close the queued remote-import gap in Plan 007",
+          "title": "Make remote imports trackable",
           "state": "planned",
-          "summary": "The current remote-import handler mirrors and promotes the asset before returning. Move that work to a durable worker. This change can proceed alongside pilot analysis.",
-          "check": "The POST returns promptly with a trackable job. Retry, progress, failure, recovery, source validation, and final promotion pass on an approved remote fixture.",
-          "after": ["ST03"],
-          "sources": ["plan-007", "admin-api", "operator"]
+          "summary": "The current remote import finishes copying and promoting the video before it returns. Plan 007 calls for a job that can be followed while it runs.",
+          "check": "A remote link returns a job ID promptly. Staff can follow progress, retry a failure and find a single finished asset after reopening the page.",
+          "after": ["ST02"],
+          "sources": ["plan-007", "admin-api", "operator"],
+          "condition": "For a workflow that needs queued imports from remote links."
         }
-      ]
+      ],
+      "owner": "Media operator"
     },
     {
       "id": "analysis",
-      "short": "Run and compare",
-      "title": "Run the clip and compare timings",
-      "when": "One approved analysis run",
-      "goal": "Prove execution on the intended worker and measure where its results agree with the reviewed clip.",
-      "done": "The run reaches a durable terminal state, its expected artifacts are readable, and a hand-labeled sample explains timing and detector differences.",
+      "short": "Measure the sample",
+      "title": "Compare the machine’s timing with a person’s timing",
+      "when": "On the short clip",
+      "goal": "Run one analysis and compare the seconds per person with the hand-timed reference.",
+      "done": "The reviewer records each difference, missed or unknown faces, and which measurements the sample supports.",
       "items": [
         {
           "id": "ST06",
-          "title": "Verify cast references and execution",
+          "title": "Measure the sample on the intended worker",
           "state": "planned",
-          "summary": "Check the pilot lineup and reference coverage, then dispatch one approved run. Capture run ID, sampling settings, asset version, and artifacts.",
-          "check": "The intended worker claims and completes the run. An operator can reopen the result and see identity coverage, unknowns, and any run error.",
-          "after": ["ST02", "ST03", "ST04"],
-          "sources": ["analysis-dispatch", "runtime", "deployed-smoke", "operator"]
+          "summary": "Check the reference photos and cast coverage. Capture the file, run ID, settings, completed status and original output.",
+          "check": "Staff can reopen the correct result, see unmatched faces, and trace which worker and settings produced it.",
+          "after": ["ST04"],
+          "sources": ["analysis-dispatch", "runtime", "operator", "deployed-smoke"]
         },
         {
           "id": "ST07",
-          "title": "Reconcile one real clip with the full toolchain",
+          "title": "Compare seconds person by person",
           "state": "planned",
-          "summary": "Compare sampled frames and cast totals with the labeled reference. Check title cards, confessionals, and excluded sections. The current retained analyzer emits empty candidate lists for those detectors.",
-          "check": "The pilot records identity and per-cast timing differences, expected artifacts, and explicit support or gaps for each detector. The reviewer agrees which differences hold publication.",
+          "summary": "Compare the output to the hand log at cuts, during shared scenes and when a face is unknown. Check title cards, flashbacks and confessionals against labeled examples when those measures matter.",
+          "check": "Each required measure meets the agreed tolerance or has a documented hold. Empty detector lists mean coverage is unproven. Repeated detections of one person do not inflate that person’s time.",
           "after": ["ST06"],
-          "sources": ["runtime", "parity-backlog", "donor-receipt"]
+          "sources": ["runtime", "review-service", "parity-backlog"]
         },
         {
           "id": "ST08",
-          "title": "Recheck a stale or failed run",
+          "title": "Recover one interrupted test run",
           "state": "planned",
-          "summary": "Exercise one bounded recovery case. Compare the persisted state with what the operator sees when a worker stops, a run fails, or an eligible retry begins.",
-          "check": "The operator can identify the terminal outcome and retry safely. Failed runs never become publishable and existing reviewed results stay traceable.",
+          "summary": "In the test setting, check a failed or stalled run and its retry. Save both run IDs and the visible statuses.",
+          "check": "Staff can tell which run failed, reopen the retry and keep an earlier approved version traceable. A failed run cannot be published.",
           "after": ["ST06"],
-          "sources": ["stale-drill", "admin-api", "donor-receipt"]
+          "sources": ["stale-drill", "admin-api", "analysis-dispatch"]
         }
-      ]
+      ],
+      "owner": "Analysis operator and timing reviewer"
     },
     {
       "id": "review",
-      "short": "Review and approve",
-      "title": "Review and approve the timings",
-      "when": "After parity and recovery checks",
-      "goal": "Make timing and identity decisions explainable before an operator approves the result.",
-      "done": "The reviewer can reopen the approved version, trace changes to evidence, and explain any remaining unknown identities or exclusions.",
+      "short": "Review the episode",
+      "title": "Resolve errors and approve the full episode",
+      "when": "After the clip meets the agreed standard",
+      "goal": "Check corrections on the sample, then run and review the complete episode.",
+      "done": "One successful full-episode run meets the quality checks, has no outstanding timing corrections and has explicit reviewer approval.",
       "items": [
         {
           "id": "ST09",
-          "title": "Verify review decisions against the clip",
+          "title": "Check corrections and all-excluded footage",
           "state": "planned",
-          "summary": "Review the sampled identities, unknowns, exclusions, and approved corrections. Compare the visible timings with the run artifacts.",
-          "check": "Reviewed values and notes survive a reload. The evidence explains any change from the worker’s initial result.",
-          "after": ["ST07", "ST08"],
-          "sources": ["operator", "review-service", "admin-api"]
+          "summary": "Compare original and reviewed totals. Test a partially excluded scene, two overlapping exclusions, and a fully excluded scene. An empty reviewed list can fall back to the original totals. Identity corrections require a new run before the numbers change.",
+          "check": "Fully excluded footage produces zero counted time. Any identity correction used for publication is visible in the new run and is reviewed again. Hold the result if raw seconds return or a correction is missing.",
+          "after": ["ST07"],
+          "sources": ["review-service", "review-checks", "runtime", "admin-api"]
         },
         {
           "id": "ST10",
-          "title": "Verify approval and what a rerun retains",
+          "title": "Run and approve the complete episode",
           "state": "planned",
-          "summary": "Approve the reviewed pilot result. Test what a repeat run retains or resets without confusing the existing approved result with the new run.",
-          "check": "The operator can distinguish both versions, and publish eligibility applies only to the successful approved run.",
-          "after": ["ST09"],
-          "sources": ["admin-api", "review-service", "donor-receipt"]
+          "summary": "Select the full, correctly classified episode. Verify its duration, repeat analysis and review, and compare representative intervals against the hand log. Check outstanding identities, exclusions and missing measurements.",
+          "check": "The reviewer signs the successful full-episode run ID, duration, checked intervals and version. A short excerpt or review of an earlier run cannot supply this approval.",
+          "after": ["ST08", "ST09"],
+          "sources": ["admin-api", "operator", "review-service", "publications"]
         }
-      ]
+      ],
+      "owner": "Timing reviewer and approving editor"
     },
     {
       "id": "publication",
-      "short": "Publish and reconcile",
-      "title": "Publish one episode and verify rollups",
-      "when": "After operator approval",
-      "goal": "Prove that an approved episode feeds the intended show and season totals.",
-      "done": "Published figures match the approved run and rollups. An operator can distinguish a replaced result, supplementary media, and any authorized consumer.",
+      "short": "Check the totals",
+      "title": "Publish to staff and check the totals",
+      "when": "After full-episode approval",
+      "goal": "Use the staff view to prove exactly which episode version contributes to each total.",
+      "done": "The approved version contributes once. A replacement changes the totals once, and sample clips, trailers and extras contribute nothing.",
       "items": [
         {
           "id": "ST11",
-          "title": "Publish the approved result and verify its version",
+          "title": "Publish one approved episode to the staff view",
           "state": "planned",
-          "summary": "Verify preapproval rejection and publish one approved episode in the intended test environment. Inspect the current published version and its history.",
-          "check": "The published result names the approved run and matches the reviewed timings. A second publish follows the documented replacement behavior.",
+          "summary": "In the agreed test environment, check that an unapproved run is refused. Publish the approved run, repeat the same action, then publish a different approved run for the same asset.",
+          "check": "Repeating the first publish keeps its version. Publishing the corrected run replaces the current version for that asset and preserves the earlier entry in history.",
           "after": ["ST10"],
-          "sources": ["admin-api", "review-service", "donor-receipt"]
+          "sources": ["admin-api", "publications", "operator"]
         },
         {
           "id": "ST12",
-          "title": "Reconcile show and season rollups",
+          "title": "Count the episode once in the season and show",
           "state": "planned",
-          "summary": "Compare the pilot episode to its season and show totals. Exercise a trailer or extra and a replaced episode version with controlled fixtures.",
-          "check": "The expected episode contributes once. The rollup handles supplementary media and replaced versions according to the publication rules.",
+          "summary": "Use an isolated test show and season. Record the starting totals and how to restore them. Try a second file labeled as the same episode and a trailer or extra. Current totals can include both episode files because each has its own asset ID.",
+          "check": "Compare each person’s seconds in both totals. Only the accepted episode version counts. Extras and trailers contribute nothing. Restore the test totals and verify them. Hold sign-off if a duplicate still counts or a reset cannot be verified.",
           "after": ["ST11"],
-          "sources": ["admin-api", "review-service", "donor-receipt"]
+          "sources": ["publications", "admin-api", "review-service", "operator"]
         },
         {
           "id": "ST13",
-          "title": "Decide which consumers should see approved timings",
+          "title": "Decide whether anyone beyond staff should see totals",
           "state": "decision",
-          "summary": "The verified route inventory contains admin rollup endpoints. Confirm whether the roadmap should add a public episode or season surface.",
-          "check": "The product owner records the initial consumer, eligible metrics, minimum coverage, and behavior when results are missing or withheld.",
+          "summary": "The admin page already shows show and season totals. Decide whether another audience needs them and which measurements, coverage and withholding rules would apply.",
+          "check": "The product owner records staff-only use or the audience and release rules for an additional view.",
           "after": ["ST12"],
-          "sources": ["admin-api", "operator"]
+          "sources": ["operator", "admin-api", "publications"]
         },
         {
           "id": "ST14",
-          "title": "Verify the selected results surface",
+          "title": "Check any additional results page",
           "state": "planned",
-          "summary": "Connect or verify the selected consumer against the approved source and rollups. Check empty, withheld, and replaced results.",
-          "check": "The consumer agrees with the approved receipt and exposes only fields allowed for its audience.",
+          "summary": "Compare the chosen view with the staff figures. Check missing, withheld and replaced results and which fields readers can see.",
+          "check": "The totals and version match the approved staff record and only permitted fields are visible.",
           "after": ["ST13"],
-          "sources": ["admin-api", "review-service", "operator"]
+          "sources": ["admin-api", "publications", "operator"],
+          "condition": "If an additional audience is approved."
         },
         {
           "id": "ST15",
-          "title": "Expand to a multi-episode season sample",
+          "title": "Try a small set of episodes",
           "state": "deferred",
-          "summary": "After the one-episode pilot passes, select a set with different cast overlap, subtitle quality, and media types.",
-          "check": "The expanded sample meets the agreed quality, execution cost, review time, and rollup criteria.",
-          "after": ["ST05", "ST14"],
-          "sources": ["parity-backlog", "plan-007", "donor-receipt"]
+          "summary": "Use several episodes with different cast overlap and subtitle quality. Continue with uploads and staff totals unless the trial specifically needs another route.",
+          "check": "The set meets the agreed accuracy, review time and cost allowance. Each full episode appears once in the total.",
+          "after": ["ST12"],
+          "sources": ["publications", "operator", "parity-backlog"]
         }
-      ]
+      ],
+      "owner": "Publishing editor and report reviewer"
     }
   ],
   "decisions": [
     {
-      "title": "Which clip can establish the first quality baseline?",
-      "recommendation": "Choose an approved episode clip with known cast, clear timestamps, and at least one case that tests each feature required for publication.",
-      "before": "ST02"
+      "title": "What timing error can we accept?",
+      "recommendation": "The reviewer sets the tolerance, coverage and required measurements before comparing the first clip.",
+      "before": "ST06"
     },
     {
-      "title": "Which differences hold publication?",
-      "recommendation": "Agree on per-cast timing tolerance, identity coverage, required detector evidence, and when an operator must hold a run.",
-      "before": "ST07"
+      "title": "Which file represents this episode?",
+      "recommendation": "Use one complete episode asset. If multiple files represent it, choose the accepted source and check both totals for double counting.",
+      "before": "ST11"
     },
     {
-      "title": "Where should approved results appear?",
-      "recommendation": "Prove the admin episode and season values first. Decide the audience and published metrics before expanding their reach.",
-      "before": "ST13"
+      "title": "Who else should see the figures?",
+      "recommendation": "Use the existing staff view for the pilot. Agree on any additional audience and the fields it may see before building its page.",
+      "before": "ST14"
     }
   ],
   "sources": {
@@ -297,6 +305,19 @@
       "path": "TRR-APP/docs/ai/local-status/cast-screentime-phase5-operator-continuity.md",
       "url": "https://github.com/therealityreport/trr-app/blob/main/docs/ai/local-status/cast-screentime-phase5-operator-continuity.md",
       "note": "Calls for a live parity sanity run. The workspace backlog tracks full-toolchain verification separately from queued import."
+    },
+    "publications": {
+      "title": "Published versions and season totals",
+      "path": "TRR-Backend/trr_backend/repositories/cast_screentime.py",
+      "url": "https://github.com/therealityreport/trr-backend/blob/main/trr_backend/repositories/cast_screentime.py",
+      "note": "Keeps a current published version per media asset. Show and season totals select current episode-type assets."
+    },
+    "review-checks": {
+      "title": "Examples of reviewed timing calculations",
+      "path": "TRR-Backend/tests/services/test_retained_cast_screentime_review.py",
+      "url": "https://github.com/therealityreport/trr-backend/blob/main/tests/services/test_retained_cast_screentime_review.py",
+      "note": "Examples show which reviewed segments and excluded sections affect person totals."
     }
-  }
+  },
+  "pilotCheck": "Accept the internal pilot when a reviewer verifies the timings on a whole episode and the show and season each count its approved version once. Hold publication for a bad count, an unresolved correction that changes the result, or a required measurement the tool cannot support."
 }

@@ -1,13 +1,6 @@
-const { reviewed, roadmaps } = JSON.parse(document.getElementById("roadmap-data").textContent);
+const { roadmaps, statusLabels } = JSON.parse(document.getElementById("roadmap-data").textContent);
 const main = document.getElementById("main");
 const roadmapsById = new Map(roadmaps.map(roadmap => [roadmap.id, roadmap]));
-const statusLabels = {
-  recorded: "Recorded",
-  ready: "Ready to plan",
-  waiting: "Waiting",
-  decision: "Decision",
-  deferred: "Later",
-};
 const filters = { all: "All work", open: "Open", recorded: "Recorded", deferred: "Later" };
 const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const html = value => String(value).replace(/[&<>"']/g, character => entities[character]);
@@ -17,16 +10,10 @@ let items;
 let filter = "all";
 
 const date = document.getElementById("review-date");
-date.dateTime = reviewed;
-date.textContent = new Intl.DateTimeFormat("en", {
+const dateFormat = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeZone: "UTC",
-}).format(new Date(reviewed));
-
-function itemStatus(item) {
-  if (item.state !== "planned") return item.state;
-  return item.after.every(id => items.get(id).state === "recorded") ? "ready" : "waiting";
-}
+});
 
 function visibleItem(item) {
   if (filter === "all") return true;
@@ -39,7 +26,7 @@ function itemLink(id) {
 }
 
 function record(item) {
-  const status = itemStatus(item);
+  const status = item.status;
   const dependencies = item.after.length
     ? `<p class="links"><strong>After</strong> ${item.after.map(itemLink).join(", ")}</p>`
     : "";
@@ -53,7 +40,7 @@ function record(item) {
     <details class="record" id="${html(item.id)}" tabindex="-1">
       <summary>
         <span class="record-id">${html(item.id)}</span>
-        <span class="record-title">${html(item.title)}</span>
+        <span class="record-title">${html(item.title)}${item.condition ? `<small>${html(item.condition)}</small>` : ""}</span>
         <span class="status ${status}">${statusLabels[status]}</span>
       </summary>
       <div class="record-body">
@@ -84,6 +71,7 @@ function renderOrder() {
           <p class="stage-when">${html(stage.when)}</p>
           <h3>${html(stage.title)}</h3>
           <p class="stage-goal">${html(stage.goal)}</p>
+          <p class="stage-owner">Suggested lead · ${html(stage.owner)}</p>
         </div>
       </div>
       <ol class="stage-work" aria-label="${html(stage.title)}">${visible.map(record).join("")}</ol>
@@ -125,9 +113,12 @@ function renderRoadmap(roadmap) {
   items = new Map(roadmap.stages.flatMap(stage => stage.items.map(item => [item.id, item])));
   document.body.dataset.roadmap = roadmap.id;
   document.title = roadmap.title + " · TRR Roadmaps";
+  document.querySelector(".skip").setAttribute("href", href(roadmap, "main"));
+  date.dateTime = roadmap.reviewed;
+  date.textContent = dateFormat.format(new Date(roadmap.reviewed));
   renderNavigation(roadmap);
 
-  const next = [...items.values()].find(item => itemStatus(item) === "ready");
+  const next = items.get(roadmap.nextId);
   const nextCard = next ? `<section class="next" aria-labelledby="next-label">
     <div>
       <h2 id="next-label">Do next</h2>
@@ -148,6 +139,7 @@ function renderRoadmap(roadmap) {
     <div>
       <h1 id="roadmap-title">${html(roadmap.title)}</h1>
       <p class="lead">${html(roadmap.goal)}</p>
+      <a class="plan-link" href="./${html(roadmap.id)}.md" download>Download Markdown plan</a>
     </div>
     <div class="hero-status">
       <h2>Current evidence</h2>
@@ -169,6 +161,7 @@ function renderRoadmap(roadmap) {
   </section>
   <section id="evidence" class="support" aria-labelledby="evidence-heading" tabindex="-1">
     <h2 id="evidence-heading">Evidence and order rules</h2>
+    <p class="pilot-check"><strong>Pilot acceptance</strong> ${html(roadmap.pilotCheck)}</p>
     <ul class="principles">${roadmap.principles.map(principle => `<li>${html(principle)}</li>`).join("")}</ul>
     <details class="sources">
       <summary>Source records (${Object.keys(roadmap.sources).length})</summary>

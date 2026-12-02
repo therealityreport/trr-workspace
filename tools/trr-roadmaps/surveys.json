@@ -1,211 +1,227 @@
 {
   "id": "surveys",
+  "reviewed": "2026-12-02",
   "title": "Surveys",
-  "goal": "Take one show survey from season setup to a saved response, then establish a privacy-safe results path.",
-  "baseline": "The November 13 release record covers normalized survey submission, eligibility, and exports. The current normalized player has no public results destination.",
+  "goal": "Open one episode-rating survey, let two test viewers answer it, and check the saved answers against the private staff report.",
+  "baseline": "On November 13, 2026, test viewers saved two responses and returned to the survey hub. The current player holds unfinished answers on the page. It has no public results page.",
   "principles": [
-    "Start with one normalized episode survey. Trace a single survey slug and run ID through setup, play, submission, and results.",
-    "Keep legacy results pages, the backend survey API, and normalized app surveys distinct when comparing counts or contracts.",
-    "Use test accounts and synthetic responses for the pilot. Treat the November 13 production receipt as evidence for that release.",
-    "Resolve the public results policy before building the public destination or enabling a results action."
+    "Use an isolated test setting with one manually timed episode-rating survey, two test accounts and made-up answers. A run is the period when people can answer. A play link checks sign-in and the account limit. It does not restrict access to invited people.",
+    "Use the direct play link for the test. The survey hub has a fixed list of cards. Check any promised discovery link separately.",
+    "An episode rating has one required overall score, an optional drama score and an optional comment. Add cast, matrix or weekly checks only when those features are in scope.",
+    "Keep the staff download private. Older show-specific results and the separate backend survey system have their own answers and counting rules."
   ],
   "stages": [
     {
       "id": "baseline",
-      "short": "Contracts and baseline",
-      "title": "Confirm the survey contracts",
+      "short": "Choose the pilot",
+      "title": "Choose one episode and two test viewers",
       "when": "First",
-      "goal": "Identify the records that own one episode survey and the evidence that applies to it.",
-      "done": "One fixture has a recorded show, season, survey slug, run ID, and submission owner. The record states who can submit and where results exist today.",
+      "goal": "Agree on the episode, the test window and the answers staff expect to see.",
+      "done": "The survey lead names the show, season, episode, participants and expected counts before setup.",
       "items": [
         {
           "id": "S01",
-          "title": "Record existing data ownership",
+          "title": "Identify where answers are kept",
           "state": "recorded",
-          "summary": "Firebase owns identity and profiles. Firestore stores editable drafts. PostgreSQL stores submitted responses. The app owns normalized survey CRUD and scheduling.",
-          "check": "The survey/profile contract and domain map identify these boundaries. Legacy submissions use a separate backend service.",
+          "summary": "Sign-in identifies the viewer. The normalized player keeps unfinished answers on the page and saves submitted responses in PostgreSQL. A separate episode workflow uses Firestore for drafts.",
+          "check": "The player, storage rules and survey contract identify which workflow owns each record.",
           "after": [],
-          "sources": ["profile-contract", "domain-routing", "legacy-submissions"]
+          "sources": ["player-state", "firestore-rules", "profile-contract", "domain-routing"]
         },
         {
           "id": "S02",
-          "title": "Record the November 13 acceptance",
+          "title": "Record what the November release proved",
           "state": "recorded",
-          "summary": "The app and Firestore rules release covered test-account eligibility, submission limits, admin scoping, and CSV export.",
-          "check": "The November 13, 2026 production receipt records two synthetic UI submissions and navigation to the survey hub. It also records the unavailable-results message.",
+          "summary": "The November 13 production check covered two test submissions in the browser, repeat limits, staff access and a private export.",
+          "check": "The dated record identifies the tested release, the unavailable-results message and the return to the survey hub.",
           "after": ["S01"],
-          "sources": ["profile-contract"]
+          "sources": ["profile-contract", "normalized-player"]
         },
         {
           "id": "S03",
-          "title": "Trace one normalized survey from setup to storage",
+          "title": "Choose the episode, test accounts and expected answers",
           "state": "planned",
-          "summary": "Choose one episode fixture and trace its show, season, survey, and run IDs through the admin routes, player, and response store.",
-          "check": "Each tested route resolves the same fixture. The record lists any legacy routes and their separate results contracts.",
+          "summary": "Choose a known season and episode in an isolated test setting. Write down the manual time window and two sets of made-up answers, including one skipped optional question.",
+          "check": "The survey lead has an expected answer sheet, the intended per-account limit and a place to record the survey and run IDs after setup.",
           "after": ["S01", "S02"],
-          "sources": ["domain-routing", "show-template", "normalized-player", "submit-route"]
+          "sources": ["show-template", "run-store"]
         }
-      ]
+      ],
+      "owner": "Survey lead"
     },
     {
       "id": "author-and-schedule",
-      "short": "Author and schedule",
-      "title": "Author and schedule one survey",
-      "when": "After the contract check",
-      "goal": "Make a survey operators can preview and open at the expected episode or weekly boundary.",
-      "done": "The survey shows the intended cast and questions, repeat setup keeps one survey, and repeat scheduler calls keep one run for the target window.",
+      "short": "Set up the survey",
+      "title": "Create one survey and open a test window",
+      "when": "Before inviting viewers",
+      "goal": "Use the episode-rating template and a manually set opening and closing time.",
+      "done": "Staff can preview the right questions, open the direct play link and identify exactly one intended active run.",
       "items": [
         {
           "id": "S04",
-          "title": "Verify show-to-survey authoring",
+          "title": "Create the survey and its first run",
           "state": "planned",
-          "summary": "Create one show and season survey. Verify template questions, links, preview, and duplicate handling. Check cast choices when the selected template uses them.",
-          "check": "The preview reflects the intended season. A repeat create is rejected without a duplicate, and a missing season has a documented outcome.",
+          "summary": "The template links a survey to a season. Put the episode name or number in the survey title that viewers see. Record the episode against the run ID and set explicit start and end times. Check an existing season survey before creating another.",
+          "check": "The preview names the right episode and the saved season and run match the plan. A repeat attempt leaves one survey. A missing season can pass creation, so stop and check the season and any partial records before retrying.",
           "after": ["S03"],
-          "sources": ["show-template", "normalized-admin"]
+          "sources": ["show-template", "normalized-admin", "run-store", "normalized-player", "player-state"]
         },
         {
           "id": "S05",
-          "title": "Check the season cast allowed in survey choices",
+          "title": "Check the cast shown in choices",
           "state": "planned",
-          "summary": "Use the season cast-role record to compare the intended lineup with the questions in the pilot survey.",
-          "check": "The operator can explain every included or excluded cast member, and the preview matches the saved question options.",
+          "summary": "Check selected season roles and the fallback based on episode appearances. Review empty and unexpected choices with the survey lead.",
+          "check": "The saved choices match the intended lineup, and every inclusion or omission can be explained.",
           "after": ["S04"],
-          "sources": ["role-rollout", "show-template"]
+          "sources": ["show-template", "role-rollout"],
+          "condition": "For a survey with cast questions."
         },
         {
           "id": "S06",
-          "title": "Verify the Sunday-to-Monday run boundary",
+          "title": "Check which week opens automatically",
           "state": "planned",
-          "summary": "Compare the checked-in Sunday 00:00 UTC cron with the scheduler’s Monday–Sunday UTC window. A Sunday call can select the ending week in current source.",
-          "check": "A boundary fixture and the intended cron configuration produce the expected run. A replay and an already-created week produce no duplicate.",
+          "summary": "The weekly poll template creates questions. Weekly scheduling separately requires an active survey with automatic runs enabled. The configured Sunday job selects the Monday–Sunday week already in progress.",
+          "check": "Agree which week should open. Check the actual job schedule, the Sunday/Monday and year boundaries, repeat and simultaneous calls, and the job’s per-survey errors. One correct window opens.",
           "after": ["S03"],
-          "sources": ["scheduler", "cron"]
+          "sources": ["cron", "cron-handler", "scheduler", "show-template"],
+          "condition": "For an automatically repeating survey."
         }
-      ]
+      ],
+      "owner": "Survey administrator"
     },
     {
       "id": "play-and-submit",
-      "short": "Play and submit",
-      "title": "Prove play, submission, and export",
-      "when": "One active test run",
-      "goal": "Verify that a respondent can resume a draft, submit an eligible response, and get the correct confirmation.",
-      "done": "Two test accounts prove access boundaries. Response rows, eligibility, and the authorized admin export agree for the same run.",
+      "short": "Collect and check answers",
+      "title": "Test what viewers and staff can see",
+      "when": "During the test window",
+      "goal": "Follow each response from the answer screen to the private staff report.",
+      "done": "Both accounts see the right submission limit. Staff can match the expected ratings and comments to the saved answers.",
       "items": [
         {
           "id": "S07",
-          "title": "Test eligibility and draft ownership",
+          "title": "Check who can answer and when",
           "state": "planned",
-          "summary": "Walk through sign-in required, no active run, allowed, and limit reached. Switch between two fixture accounts to check draft isolation.",
-          "check": "Each account sees only its own draft and allowance. The player explains why a survey is unavailable.",
-          "after": ["S04", "S06"],
-          "sources": ["profile-contract", "active-run", "firestore-rules"]
+          "summary": "Use two separate sessions. Check signed-out, closed, open and limit-reached states. Reload unfinished answers and check for carryover when accounts switch. On a shared release intended for invitees only, test that an uninvited third account is denied.",
+          "check": "Each test viewer sees the correct limit. Staff can explain what a reload clears. Hold an invite-only release until the audience restriction is enforced.",
+          "after": ["S04"],
+          "sources": ["active-run", "player-state", "run-store"]
         },
         {
           "id": "S08",
-          "title": "Reconcile the saved response and retry outcome",
+          "title": "Send the answers and check repeat attempts",
           "state": "planned",
-          "summary": "Submit supported answer types, including a matrix. Test a failed eligibility refresh and check that a second response requires the explicit repeat action.",
-          "check": "The stored rows match the survey and run. A saved response remains confirmed after a refresh error. Repeat and limit behavior match the configured rules.",
+          "summary": "Submit the answer sheet. Try a repeat click and a failed status refresh after a successful save. Then open one test run, start a second window and submit from the old page. The current service selects the active run at submission time.",
+          "check": "Saved rows match the intended account and the run the viewer opened. A changed window prompts a fresh start or a clear choice before any answer enters the next run. A refresh failure preserves the saved confirmation. Check an explicit repeat if the limit allows two.",
           "after": ["S07"],
-          "sources": ["profile-contract", "submit-route", "normalized-player"]
+          "sources": ["submit-route", "run-store", "player-state", "profile-contract"]
         },
         {
           "id": "S09",
-          "title": "Check the admin CSV for the same run",
+          "title": "Compare the private download with the answer sheet",
           "state": "planned",
-          "summary": "Compare the authorized export with the fixture rows. Include matrix answers, quoted text, and formula-leading text.",
-          "check": "Counts agree by run and question. An unauthorized or mismatched request returns no export, and stored answer values remain intact.",
+          "summary": "Compare staff export rows, respondent counts, individual answers and blanks for this run. Check text that needs spreadsheet escaping. Include matrix answers only for a survey using them.",
+          "check": "The right staff account can export this run. Other accounts and a mismatched survey/run cannot. Stored text stays intact even when the spreadsheet adds quoting or a protective prefix.",
           "after": ["S08"],
-          "sources": ["profile-contract", "normalized-admin"]
+          "sources": ["run-export", "profile-contract"]
         }
-      ]
-    },
-    {
-      "id": "results",
-      "short": "Results",
-      "title": "Build the normalized results path",
-      "when": "After the saved-response pilot",
-      "goal": "Show eligible aggregates for a published survey using the same run and answer definitions as the player.",
-      "done": "A fixture has reproducible per-question counts and privacy-safe output. The player links only to a released results destination.",
-      "items": [
-        {
-          "id": "S10",
-          "title": "Choose the results owner and release policy",
-          "state": "decision",
-          "summary": "Confirm the result API and page, audience, minimum sample size, and when results can open. Define which question types can appear.",
-          "check": "The selected owner and policy specify open text, small counts, retention, and what users see before results are available.",
-          "after": ["S08", "S09"],
-          "sources": ["profile-contract", "backend-aggregates", "domain-routing"]
-        },
-        {
-          "id": "S11",
-          "title": "Implement and reconcile normalized aggregates",
-          "state": "planned",
-          "summary": "Aggregate the normalized run’s eligible responses with explicit denominators, handling for skipped answers, and supported matrix calculations.",
-          "check": "Known fixture counts match each option and matrix cell. Empty, partial, and low-count fixtures follow the agreed rules.",
-          "after": ["S10"],
-          "sources": ["profile-contract", "normalized-admin", "backend-aggregates"]
-        },
-        {
-          "id": "S12",
-          "title": "Connect the results page and completion action",
-          "state": "planned",
-          "summary": "Connect the normalized player to the verified results destination once results can open. Keep the hub path available.",
-          "check": "Pending and released surveys navigate correctly. The public payload and page contain no respondent IDs, contact fields, or private drafts.",
-          "after": ["S11"],
-          "sources": ["normalized-player", "profile-contract", "firestore-rules"]
-        }
-      ]
+      ],
+      "owner": "Two test viewers and a staff reviewer"
     },
     {
       "id": "pilot-release",
-      "short": "Pilot release",
-      "title": "Accept the pilot before expanding",
-      "when": "One survey first",
-      "goal": "Verify the workflow on the intended deployment and keep the evidence and recovery steps together.",
-      "done": "The pilot has a dated receipt for its app revision, run, response count, results, and rollback or hold decision.",
+      "short": "Accept the pilot",
+      "title": "Decide whether to release the pilot",
+      "when": "After the counts match",
+      "goal": "Rehearse the full route and record the release or hold decision.",
+      "done": "The lead signs the dated test record or lists the failed check and the person responsible for a retest.",
       "items": [
         {
           "id": "S13",
-          "title": "Rehearse the complete pilot",
+          "title": "Rehearse the two-viewer pilot from start to finish",
           "state": "planned",
-          "summary": "Run the same fixture from authoring and scheduling through play, export, and results on the chosen test environment.",
-          "check": "The receipt includes the tested revision, expected and actual counts, admin and respondent checks, and instructions for recovering or withholding results.",
-          "after": ["S05", "S09", "S12"],
-          "sources": ["profile-contract", "role-rollout", "cron"]
+          "summary": "Use the intended invitation link and follow setup, play, confirmation, hub return and staff export. Include cast or weekly checks if those features will ship.",
+          "check": "The dated record names the tested version, survey, run, expected and actual counts, reviewer and how to close the run or withhold results.",
+          "after": ["S09"],
+          "sources": ["survey-hub", "normalized-player", "active-run", "run-export", "profile-contract"]
         },
         {
           "id": "S14",
-          "title": "Verify the approved deployment with one survey",
+          "title": "Verify an approved release with one survey",
           "state": "planned",
-          "summary": "After release authorization, verify the exact app and any relevant Firebase rules, then repeat the smallest production check with approved fixtures.",
-          "check": "The intended app and rules revisions are recorded. The pilot behaves as approved and the fixture cleanup or retention is verified.",
+          "summary": "After release approval, repeat the small test on the intended version. Use only the approved test accounts and include changed access rules in the check.",
+          "check": "The lead records the version, audience controls where needed, release or hold decision, and what happened to the test accounts and answers.",
           "after": ["S13"],
-          "sources": ["profile-contract", "cron"]
+          "sources": ["profile-contract", "firestore-rules"],
+          "condition": "When a release is authorized."
+        }
+      ],
+      "owner": "Survey lead"
+    },
+    {
+      "id": "results",
+      "short": "Decide about results",
+      "title": "Decide whether to share results",
+      "when": "A separate product decision",
+      "goal": "Keep results private by default. Define and test a public summary if the product owner chooses one.",
+      "done": "The audience decision is recorded. Any approved public page passes its privacy and counting checks before it opens.",
+      "items": [
+        {
+          "id": "S10",
+          "title": "Choose who may see results",
+          "state": "decision",
+          "summary": "Record whether results stay with staff or a public summary is wanted. Decide when results can open, who counts, the smallest group to show, and how to handle comments and repeat submissions.",
+          "check": "The product owner records the audience, counting and privacy rules, and what viewers see while results are withheld.",
+          "after": ["S03"],
+          "sources": ["profile-contract", "run-export", "normalized-player"]
+        },
+        {
+          "id": "S11",
+          "title": "Calculate the approved public counts",
+          "state": "planned",
+          "summary": "Use the same saved run and answer definitions as the player. For each question, state what the percentage is based on and how skips, repeats and empty answers count.",
+          "check": "Counts match the staff check for known answers, an empty run and a small group. Any matrix question also matches its known cells.",
+          "after": ["S09", "S10"],
+          "sources": ["run-export", "run-store", "profile-contract"],
+          "condition": "If a public summary is approved."
+        },
+        {
+          "id": "S12",
+          "title": "Open results only when they can be shared",
+          "state": "planned",
+          "summary": "Check the results link, the page and the data it sends. Preserve the hub route while results are withheld.",
+          "check": "Released totals match the approved counts. Withheld totals, account identifiers, private comments and drafts stay private.",
+          "after": ["S11"],
+          "sources": ["normalized-player", "player-state", "profile-contract"],
+          "condition": "If a public summary is approved."
         },
         {
           "id": "S15",
-          "title": "Revisit legacy survey consolidation",
+          "title": "Review older survey results separately",
           "state": "deferred",
-          "summary": "Inventory remaining consumers before deciding whether historical result routes should move or keep their existing contracts.",
-          "check": "A separate decision covers historical URLs, response ownership, compatibility, and any migration or redirect plan.",
-          "after": ["S14"],
+          "summary": "Inventory older links, owners and saved answers before proposing a move.",
+          "check": "The owners agree how each existing link and its historical answers would be preserved.",
+          "after": [],
           "sources": ["domain-routing", "legacy-submissions", "backend-aggregates"]
         }
-      ]
+      ],
+      "owner": "Product owner and report reviewer"
     }
   ],
   "decisions": [
     {
-      "title": "Which survey and release window should lead the pilot?",
-      "recommendation": "Choose one episode with known cast and questions. Agree on the time zone and opening window before relying on weekly automation.",
+      "title": "Which episode and test window?",
+      "recommendation": "Use an episode-rating survey with a manual opening and closing time for the first pilot.",
+      "before": "S04"
+    },
+    {
+      "title": "Which week should a recurring survey cover?",
+      "recommendation": "Choose the intended opening day and time zone before enabling weekly runs.",
       "before": "S06"
     },
     {
-      "title": "Who can see results, and when?",
-      "recommendation": "Start with reviewed aggregates only. Agree on minimum sample size, treatment of open text, and the release rule before connecting a public results action.",
-      "before": "S10"
+      "title": "May viewers see a results summary?",
+      "recommendation": "Keep the staff report private. Record the audience and minimum group size before publishing counts.",
+      "before": "S11"
     }
   ],
   "sources": {
@@ -286,6 +302,37 @@
       "path": "TRR-Backend/api/routers/surveys.py",
       "url": "https://github.com/therealityreport/trr-backend/blob/main/api/routers/surveys.py#L270",
       "note": "The backend survey family has an aggregate results endpoint. Its contract is separate from the normalized app player."
+    },
+    "player-state": {
+      "title": "Survey answer screen",
+      "path": "TRR-APP/apps/web/src/components/survey/NormalizedSurveyPlay.tsx",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/components/survey/NormalizedSurveyPlay.tsx",
+      "note": "Keeps unfinished answers on the page and controls confirmation and repeat submissions."
+    },
+    "survey-hub": {
+      "title": "Survey hub",
+      "path": "TRR-APP/apps/web/src/app/hub/surveys/page.tsx",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/app/hub/surveys/page.tsx",
+      "note": "Lists the hub cards and their destinations."
+    },
+    "run-store": {
+      "title": "Active window and saved answers",
+      "path": "TRR-APP/apps/web/src/lib/server/surveys/survey-run-repository.ts",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/lib/server/surveys/survey-run-repository.ts",
+      "note": "Selects a run in its open window and writes responses and answers."
+    },
+    "run-export": {
+      "title": "Private staff download",
+      "path": "TRR-APP/apps/web/src/app/api/admin/normalized-surveys/[surveySlug]/runs/[runId]/export/route.ts",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/app/api/admin/normalized-surveys/%5BsurveySlug%5D/runs/%5BrunId%5D/export/route.ts",
+      "note": "Checks staff access and survey ownership. The download includes account and response identifiers."
+    },
+    "cron-handler": {
+      "title": "Weekly job report",
+      "path": "TRR-APP/apps/web/src/app/api/cron/create-survey-runs/route.ts",
+      "url": "https://github.com/therealityreport/trr-app/blob/main/apps/web/src/app/api/cron/create-survey-runs/route.ts",
+      "note": "Reports created, skipped and failed surveys separately."
     }
-  }
+  },
+  "pilotCheck": "Accept the two-viewer test when each viewer can submit only as many times as allowed, every intended response appears once, and staff can match each answer to the run the viewer opened. Hold release if an answer is lost, counted twice, saved to the wrong run, or shown to the wrong person."
 }
