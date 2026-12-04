@@ -1,5 +1,7 @@
 # Instagram catalog and auth acceptance follow-up
 
+> Archived 2026-11-12 by user decision. This historical plan is superseded as an active checklist by the [retained backlog](../BACKLOG.md); unfinished acceptance is not claimed complete.
+
 <!-- continuation-prune:2026-10-01 -->
 ## Continuation review — 2026-10-01
 
@@ -16,7 +18,7 @@ Reviewed: 2026-10-01.
 
 Backend main `3bcdc39253392f94134c93b846927fbbc84e6133` already has the detail freshness policy at `trr_backend/socials/instagram/catalog_ingest.py:2291`, and `scripts/modal/repair_instagram_auth.py:113` exposes local validation-only mode. App main `f8f7f87662eab4787b1beb9cedb5614d8b7ec494` contains `apps/web/src/components/admin/SocialAccountProfilePage.tsx:497`. Source existence does not prove runtime acceptance.
 
-Use [048](048-instagram-post-details-reliability.md) for durable detail targets, field-aware refresh, request budgets, transport errors, progress reliability, and detail UI acceptance. Do not create a second implementation of those contracts. This follow-up retains the remaining listing, launch, cancellation, profile-summary, enrichment, runtime-diagnostic, and manual-auth obligations.
+Use [048](../048-instagram-post-details-reliability.md) for durable detail targets, field-aware refresh, request budgets, transport errors, progress reliability, and detail UI acceptance. Do not create a second implementation of those contracts. This follow-up retains the remaining listing, launch, cancellation, profile-summary, enrichment, runtime-diagnostic, and manual-auth obligations.
 
 The May 3 speed/completeness original explicitly says its implementation failed. Preserve that as failed prior work; do not rerun its acceleration recipe as an untried solution. Originals and per-file evidence remain in git-ignored `plans/archive/codex-2026-05/`.
 

@@ -1,5 +1,7 @@
 # Memory relation correction and supported rejudgment
 
+> Archived 2026-11-12: Completed and verified on 2026-10-02; retained as maintenance history. See [current review](README.md#plan-review--2026-11-12).
+
 Status: **completed and verified on 2026-10-02**. Sixteen stored judgments corrected through supported maintenance; original IDs and prior rationale preserved in the audit journal.
 
 On 2026-10-02, sixteen imported-memory relationships were marked compatible using an insufficient blanket rationale. Fifteen explicitly cite titles/summaries; the first names adjacent topics but still does not establish all body-level claims. This review read the full stored bodies and their dated corrections. It does not re-verify historical deployment, provider, performance or credential claims against current systems.

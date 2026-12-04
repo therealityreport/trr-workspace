@@ -1,5 +1,7 @@
 # Plan 062 · Show when brand social metrics are unavailable
 
+> Archived December 4, 2026. App committed and verified locally. See the [implementation receipt](#implementation-receipt).
+
 ## Status
 
 - **State**: Implemented and locally verified. Codex prepared and executed this plan for TRR-CODE-06 on 2026-12-04.
@@ -69,6 +71,8 @@ The new regression should fail before the fix on the unavailable account or fiel
 
 - TRR-APP committed `89db2312`. The three metric keys carry null when unavailable. Existing finite values and measured zero travel through the admin profile response and actor-scoped cache.
 - The regression reproduced the fabricated zeros before the repair. It passed after the change across the GET route, cache hit, separate actor, explicit refresh, and rendered cards. The named `/brands/bravo` smoke confirmed unavailable values, zero, and a formatted positive count with mocked data.
+
+- App delivery ended at local verification. The full production build and app deployment were skipped.
 
 ## Lifecycle evidence
 

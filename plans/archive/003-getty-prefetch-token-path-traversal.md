@@ -1,5 +1,7 @@
 # Plan 003: Validate Getty prefetch tokens as UUIDs to close a filesystem path-traversal vector
 
+> Archived 2026-11-12: Completed repair; later Plan 055 production release supersedes the earlier pending-release notes. See [current review](README.md#plan-review--2026-11-12).
+
 ## Current source closeout — 2026-10-16
 
 **PARTIAL — source and missing regression coverage complete; release acceptance remains with Plan 055 row 3.** App local commit `b4fcbfa38b500d6ba2a8eaf34bd5b7a5f1d08246` adds `apps/web/tests/getty-prefetch-token.test.ts`. The existing production guard was preserved byte-for-byte; no route/storage/token-format change was needed.

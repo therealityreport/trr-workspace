@@ -1,5 +1,7 @@
 # Plan 061 · Report an interrupted IMDb gallery in show photo refreshes
 
+> Archived December 4, 2026. Backend deployed to Modal `main` as `v236`. App committed and verified locally. See the [implementation receipt](#implementation-receipt).
+
 ## Status
 
 - **State**: Backend deployed and app locally verified. Codex prepared and executed this plan for TRR-CODE-05 on 2026-12-04.
@@ -89,6 +91,8 @@ E2E_CAST_LIVE=1 PLAYWRIGHT_BASE_URL=https://admin.trr.localhost \
 - TRR-Backend committed `dfa9e8da`. Nine focused tests passed before app work began. The worker-stream regression verifies the saved IMDb row, truthful counters, and a single sanitized `imdb_mediaindex_incomplete:` warning. Three existing photo-stream checks also passed.
 - TRR-APP committed `dc681445` and updated three generated source locations in `e26f0541`. The affected photo refresh on `https://admin.trr.localhost` passed browser tests for partial and legacy results. The refresh center showed the warning beside the saved count, and the Assets panel showed it even when the caller suppressed routine success notices.
 - Modal `admin-56995/main/trr-backend-jobs` deployed `v236`. API health, readiness, the admin worker probe, and dispatch function resolution passed. `v235` is the rollback target. App verification used the app-only Portless launcher and synthetic stream responses.
+
+- App delivery ended at local verification. The full production build and app deployment were skipped.
 
 ## Lifecycle evidence
 

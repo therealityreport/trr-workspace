@@ -1,5 +1,7 @@
 # Plan 060 · Preserve season analytics when a refresh times out
 
+> Archived December 4, 2026. App committed and verified locally. See the [implementation receipt](#implementation-receipt).
+
 ## Status
 
 - **State**: Implemented and locally verified. Codex prepared and executed this plan for TRR-CODE-04 on 2026-12-04.
@@ -77,6 +79,8 @@ Expect the first run with new assertions to fail because zero replaces the retai
 - TRR-APP committed `9306b36f`. The component keeps the last successful analytics and timestamps for the active cache key and rejects a late response for a previous scope.
 - Three rendered component tests covered a timeout during cancellation, a legacy degraded cache followed by a valid zero, and a late response from a different season. App typecheck and `make app-validate-quick` passed.
 - The app-only Portless run showed a valid count and then the unavailable state with a timeout warning after a legacy degraded cache entry was seeded on the named season social route. The cancellation and recovery cases use the rendered component fixtures.
+
+- App delivery ended at local verification. The full production build and app deployment were skipped.
 
 ## Lifecycle evidence
 

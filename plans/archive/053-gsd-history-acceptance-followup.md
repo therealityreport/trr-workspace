@@ -1,5 +1,7 @@
 # GSD history acceptance follow-up
 
+> Archived 2026-11-12 by user decision. This historical plan is superseded as an active checklist by the [retained backlog](../BACKLOG.md); unfinished acceptance is not claimed complete.
+
 <!-- continuation-prune:2026-10-01 -->
 ## Continuation review — 2026-10-01
 
@@ -10,7 +12,7 @@ No-Docker policy is complete at dev-commands.md:424; isolated media parity and r
 Evidence: `TRR-Backend/trr_backend/socials/instagram/catalog_ingest.py:2291` @ `3bcdc3925339`; `TRR-APP/apps/web/src/components/admin/SocialAccountProfilePage.tsx:497` @ `f8f7f87662ea`
 
 Status: PARTIAL (historical acceptance remains unverified).
-Provenance: April GSD workstreams and research, archived on 2026-10-01 in [gsd-2026-04](archive/gsd-2026-04/INDEX.md).
+Provenance: April GSD workstreams and research, archived on 2026-10-01 in [gsd-2026-04](gsd-2026-04/INDEX.md).
 
 The archived STATE records say v1.0 completed and v1.1 archived. These labels describe historical planning closeout; they do not establish current runtime acceptance. Preserve the remaining obligations below and reconcile them against committed main before implementation. No canary, live service, new test asset or product change is authorized by this plan.
 

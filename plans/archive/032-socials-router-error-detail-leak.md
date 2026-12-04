@@ -1,5 +1,7 @@
 # Plan 032: Stop leaking raw exception text from socials-router 500/502 responses
 
+> Archived 2026-11-12: Completed repair; later Plan 055 production release supersedes the earlier pending-release notes. See [current review](README.md#plan-review--2026-11-12).
+
 ## Current source closeout — 2026-10-16
 
 **PARTIAL — retained correction explicitly included and verified locally; provider delivery remains with Plan 055 row 3.** Backend commit `a76cd1df86fdfc54fde1097623912118d03c7b17` includes the pre-existing `_shared.py` unexpected-error sanitation and its exact queue-status no-reflection regression. These existing edits were preserved and selected for this safety batch, not recreated or swept in with other backend work.

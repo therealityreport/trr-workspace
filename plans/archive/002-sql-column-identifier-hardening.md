@@ -1,5 +1,7 @@
 # Plan 002: Validate dynamically-built SQL column identifiers in the screentime `update_*` repositories
 
+> Archived 2026-11-12: Completed repair; later Plan 055 production release supersedes the earlier pending-release notes. See [current review](README.md#plan-review--2026-11-12).
+
 ## Current source closeout — 2026-10-16
 
 **PARTIAL — source repair complete and verified; release acceptance remains with Plan 055 row 3.** Backend local commit `a76cd1df86fdfc54fde1097623912118d03c7b17` includes both missing cast-screentime guards and focused regressions. Existing `validate_mapping_keys` runs before either updater constructs assignments or issues SQL; parameterized values, JSON adaptation and empty-payload lookup behavior remain. The already guarded screenalytics and subtitle updaters were retained, without a duplicate validator or DB-helper change.

@@ -1,5 +1,7 @@
 # Social architecture, media, and schema acceptance follow-up
 
+> Archived 2026-11-12 by user decision. This historical plan is superseded as an active checklist by the [retained backlog](../BACKLOG.md); unfinished acceptance is not claimed complete.
+
 <!-- continuation-prune:2026-10-01 -->
 ## Continuation review — 2026-10-01
 

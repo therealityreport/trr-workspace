@@ -1,8 +1,10 @@
 # Plan 055: Address the workspace audit and improve the codebase
 
+> Archived 2026-11-12: Selected production release delivered on 2026-10-16. Earlier unchecked execution lists are historical. Residual limitations remain in the release receipt and the current plan-index review; archival does not claim universal product acceptance. See [current review](README.md#plan-review--2026-11-12).
+
 Date: **2026-10-04**. Updated: **2026-10-16**. Status: **production delivery complete for the selected Plan 055 release; bounded verification limits and separate face-detector follow-up recorded**.
 
-Current authority: [production release receipt](../docs/workspace/plan-055-production-release.md). App/backend safety commits and selected repairs are merged and deployed. Firebase and current surveys remain in place; full trusted admin access is verified. The earlier planning and row 1/2 sections below are historical inputs, not current blockers.
+Current authority: [production release receipt](../../docs/workspace/plan-055-production-release.md). App/backend safety commits and selected repairs are merged and deployed. Firebase and current surveys remain in place; full trusted admin access is verified. The earlier planning and row 1/2 sections below are historical inputs, not current blockers.
 
 ## Row 3 delivery plan and authentication/survey audit — 2026-10-16
 
@@ -52,7 +54,7 @@ Steps 1 and 2 can progress alongside read-only destination inspection. Steps 4�
 | Linking accounts | This scoped source search found no explicit provider-linking calls. | Check existing same-email behavior and prevent accidental duplicate profiles or lost responses. Linking must prove control of both identities; do not merge solely on matching email. New linking UI is a separate feature unless required to repair an actual release regression. |
 | Authorization | Firebase identity is used by app/server authorization; owner rules constrain private Firestore records and reserve global aggregates for the server. App SQL historically connects with privileged `postgres` access. | Prove server authorization on private/admin paths; do not assume database RLS protects privileged server calls. Verify installed rules deny another user's records and client aggregate writes. Admin MFA, account deletion/export, email-verification policy and abuse controls need a focused product/security follow-up; this source pass does not claim they are fully configured or missing. |
 
-Source anchors: [Firebase client](../TRR-APP/apps/web/src/lib/firebase.ts), [registration](../TRR-APP/apps/web/src/app/auth/register/page.tsx), [server authentication](../TRR-APP/apps/web/src/lib/server/auth.ts), [cutover guard](../TRR-APP/apps/web/src/lib/server/auth-cutover.ts), [Firestore rules](../TRR-APP/firestore.rules).
+Source anchors: [Firebase client](../../TRR-APP/apps/web/src/lib/firebase.ts), [registration](../../TRR-APP/apps/web/src/app/auth/register/page.tsx), [server authentication](../../TRR-APP/apps/web/src/lib/server/auth.ts), [cutover guard](../../TRR-APP/apps/web/src/lib/server/auth-cutover.ts), [Firestore rules](../../TRR-APP/firestore.rules).
 
 ### Survey audit: what exists now
 
@@ -64,7 +66,7 @@ There are three distinct response systems. The name `firebase_surveys` is mislea
 | Backend surveys | Separate `surveys.*` model expects a Supabase-style UUID identity via `auth.uid()`. Plan 055 repairs scalar response IDs and transaction-local identity. | Confirm which clients actually use it and prove their authenticated route. Firebase text IDs cannot simply be cast to these UUIDs. Do not route the Firebase app here without an explicit identity mapping design. |
 | Legacy/profile surveys and games | Firestore owner records coexist with SQL synchronization. Candidate marks pending/error/synced states and leaves failures retryable; aggregate writes move to trusted server behavior. | Prove a partial sync does not falsely show completion, retry retains answers, and both writes complete. Check old clients against tightened rules. The systems do not become one atomic database transaction. |
 
-Source anchors: [schema identity](../TRR-APP/apps/web/src/lib/server/surveys/survey-schema.ts), [normalized submit](../TRR-APP/apps/web/src/app/api/surveys/[surveySlug]/submit/route.ts), [run persistence](../TRR-APP/apps/web/src/lib/server/surveys/survey-run-repository.ts), [custom questions](../TRR-APP/apps/web/src/components/survey/QuestionRenderer.tsx), [legacy synchronization](../TRR-APP/apps/web/src/lib/db/surveys.ts), [backend surveys](../TRR-Backend/api/routers/surveys.py).
+Source anchors: [schema identity](../../TRR-APP/apps/web/src/lib/server/surveys/survey-schema.ts), [normalized submit](../../TRR-APP/apps/web/src/app/api/surveys/[surveySlug]/submit/route.ts), [run persistence](../../TRR-APP/apps/web/src/lib/server/surveys/survey-run-repository.ts), [custom questions](../../TRR-APP/apps/web/src/components/survey/QuestionRenderer.tsx), [legacy synchronization](../../TRR-APP/apps/web/src/lib/db/surveys.ts), [backend surveys](../../TRR-Backend/api/routers/surveys.py).
 
 The renderer already includes cast/poster ranking, reunion seating, ratings, text, multiple choice and two-axis inputs. Replacing it with a generic form builder would require meaningful feature and data compatibility work. Keep the three families separate for this repair, as already decided. For future work, prefer the normalized PostgreSQL path for new signed-in TRR surveys after its live acceptance, with deliberate migration of legacy flows later.
 
@@ -389,7 +391,7 @@ P1–P4 can run in parallel only with disjoint file ownership. Dependency invest
 - Adopt the proposed domain vocabulary: catalog, social, media, community/surveys, games, design and operations. Map product terms to API, persistence, job and code owners; preserve language/framework conventions and established aliases.
 - Add one short domain routing index; link existing authority rather than copying large documents. Keep specialized Instagram/runtime glossaries in their current owning documents.
 - Label Vue Wordle reference-only with owner, installation/CI boundary and promotion/retirement criteria. A move into experiments is optional, not a prerequisite for clarity.
-- Execute scratch/research disposition through existing [plan 019](019-clean-tracked-root-artifacts.md) and the output-disposition ledger. Require source hash, inbound-reference review, receiver acceptance and reversible archive before each relocation/removal.
+- Execute scratch/research disposition through existing [plan 019](../019-clean-tracked-root-artifacts.md) and the output-disposition ledger. Require source hash, inbound-reference review, receiver acceptance and reversible archive before each relocation/removal.
 - Retain applied migrations, active aliases, credentials/data, existing rollback evidence and runtime-imported generated inputs. Do not treat ignored directories or old files as automatic deletion candidates.
 
 **Acceptance:** representative names resolve to one owner; internal links/imports and public URLs remain valid; moved artifacts have matching hashes and known receivers; no unrelated dirty work is included. No bulk filename/schema/environment rename is planned.

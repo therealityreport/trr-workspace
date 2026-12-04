@@ -1,5 +1,7 @@
 # Plan 034: Normalize Instagram Reel permalinks in admin post/comment UIs
 
+> Archived 2026-11-12 by user decision. This historical plan is superseded as an active checklist by the [retained backlog](../BACKLOG.md); unfinished acceptance is not claimed complete.
+
 > **Executor instructions**: Follow step by step. Run every verification command
 > before moving on. If a "STOP conditions" item occurs, stop and report. Update
 > the `plans/README.md` status row when done unless a reviewer maintains it.

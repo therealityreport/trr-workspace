@@ -1,8 +1,10 @@
 # Historical tooling and gate follow-up
 
+> Archived 2026-11-12 by user decision. This historical plan is superseded as an active checklist by the [retained backlog](../BACKLOG.md); unfinished acceptance is not claimed complete.
+
 ## Evidence relocation — 2026-10-01
 
-Specific cited files and any missing/directory-only citations are recorded in [evidence index](archive/evidence/052/INDEX.md). Historical future-output paths are not acceptance receipts.
+Specific cited files and any missing/directory-only citations are recorded in [evidence index](evidence/052/INDEX.md). Historical future-output paths are not acceptance receipts.
 
 <!-- continuation-prune:2026-10-01 -->
 ## Continuation review — 2026-10-01

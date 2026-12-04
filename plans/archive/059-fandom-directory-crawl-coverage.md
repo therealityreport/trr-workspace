@@ -1,5 +1,7 @@
 # Plan 059 · Protect Fandom directories from incomplete crawls
 
+> Archived December 4, 2026. Backend deployed to Modal `main` as `v236` and verified. See the [implementation receipt](#implementation-receipt).
+
 ## Status
 
 - **State**: Implemented and deployed. Codex prepared and executed this plan for TRR-CODE-03 on 2026-12-04.
