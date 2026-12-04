@@ -1054,3 +1054,16 @@ Reviewed continuation cohort only; existing roadmap/issue owners remain in place
 Active numbered plan owners: 13. The cap is 20. Supplemental contracts/revisions are not separate plans. Deferred requirements remain retained; this is not rejection or completion.
 
 Cited scratch files now live in per-plan evidence indexes under `plans/archive/evidence/`; protected PLUGINS/worktree originals remain guarded. Unnamed run contents are not copied.
+
+## Selected social media and scraping plans · 4 December 2026
+
+The user selected all four findings from the December 4 dry run and authorized implementation. The two P1s passed local checks before P2 work began. The IMDb backend contract passed its focused tests before the app change.
+
+| # | Plan | Source | Finding IDs | Priority | Effort | Depends on | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 059 | [Protect Fandom directories from incomplete crawls](059-fandom-directory-crawl-coverage.md) | code-audit | TRR-CODE-03 | P1 | M | None | Deployed | Backend `ff16bd70`. Passed the retirement regression and deployed to Modal `main` as `v236`. |
+| 060 | [Preserve season analytics when a refresh times out](060-season-social-analytics-timeout.md) | code-audit | TRR-CODE-04 | P1 | M | None | Locally verified | App `9306b36f`. Passed rendered refresh and named local cache checks. |
+| 061 | [Report an interrupted IMDb gallery](061-imdb-gallery-partial-refresh.md) | code-audit | TRR-CODE-05 | P2 | M | None | Backend deployed, app locally verified | Backend `dfa9e8da` on Modal `v236`. App `dc681445` and `e26f0541`. Both named browser scenarios passed. |
+| 062 | [Show when brand social metrics are unavailable](062-brand-social-metric-availability.md) | code-audit | TRR-CODE-06 | P2 | M | None | Locally verified | App `89db2312`. Passed GET, cache, and rendered tests plus a named local brand smoke. |
+
+The backend rollout has a verified `v235` rollback target. App acceptance uses mocked data on `https://admin.trr.localhost` and includes typecheck and `make app-validate-quick`.
