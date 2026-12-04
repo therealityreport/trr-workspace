@@ -12,6 +12,10 @@ Updated December 4, 2026. Next plan number is **063**.
 | 056 | [Instagram date-range comment recovery](056-instagram-date-range-recovery.md) | — | Partial | Verify durable changed-source recovery and the six remaining recovery workflows. |
 | 057 | [Decodo retirement and live smoke checks](057-runtime-status-and-live-smoke.md) | P1 | Partial | Verify the remaining feature parity while Decodo stays disabled and retained. |
 
+## Unplanned audit findings
+
+15 vetted findings from the December 4 audit await selection: 1 P1 (disk cleanup can remove active local state), 13 P2 and 1 P3. [Ordered list](BACKLOG.md#december-4-audit-findings)
+
 ## Drafts
 
 | # | Plan | Status | Next action |

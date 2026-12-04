@@ -155,3 +155,29 @@ tests pass. Lands conflict-free on the active dirty tree (only 042's 1-line
 `_pg_upsert` change overlaps a dirty file, on an unmodified line → clean 3-way).
 New follow-up C50: the youtube like-count parser (`scraper.py:4220`) has the same
 dead-`runs`-fallback bug 044 fixed for view counts.
+
+
+## Scoped recon — 12 November 2026
+
+This section covers only the selected plan. Declared commands below were inspected in source; no implementation test suite was run during planning. Older broad commands and pass claims are historical and do not mandate full-suite reruns. Preserve existing checkout/index state.
+- Workspace HEAD `6265fa3a22333e84527f5f4bea9ff5f281883895`; app HEAD `d9429e0a2035df3fe38e412a007bd517f90bdda4`. Python runtime reconciliation and nested Playwright test are separate Git ownership boundaries.
+- Exact focused workspace command: `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider scripts/test_workspace_runtime_reconcile.py -q`. Installed pytest import verified: 8.4.2; suite unrun.
+- App command owner: `apps/web/package.json` and `playwright.config.ts`; use the single title filter and named local URL in plan 057. Live mode disables auto-start servers; one worker. Local auth/fixture prerequisites remain unverified. Do not run full operational preflight as a regression check.
+- Conventions: existing monkeypatch tests and Playwright locator assertions; explicit blocked state already drives CLI exit. Optional proxy absence is advisory.
+- Read-only in-memory probe reproduced two failed external-helper payloads returning OK before repair. No network/file operations in the probe.
+- Facts: `run-b468e0abdfa84d579eda98b4b177f92f`, fast workspace scan, 594 inspected; nested repos excluded. Only TRR-CODE-01 semantically ingested.
+- Existing 11 November dry-run proposal overlaps these findings. Plan 057 is its bounded executable selection, not a new whole-backlog campaign.
+
+### Plan 057 revision — Decodo retirement condition, 2026-11-12
+
+The user's correction supersedes the preceding narrow plan scope. Plan 057 now requires a complete caller/configuration inventory and demonstrated non-Decodo feature parity before retirement, while preserving runtime-status and smoke-test repairs. Current source still selects Decodo in Modal defaults for Instagram comments, SocialBlade, Threads and TikTok; Getty remote transport can use credentials when its provider is unset. Getty local-browser/cookies-only alternatives exist, but unattended remote parity is unverified. Generic proxy URLs can retain Decodo invisibly under provider-neutral keys. No current live configuration, provider access, or full feature parity was tested in this plan revision.
+
+The prior statement that no Modal/app production change is involved applies only to the original two fixes. Full retirement can affect backend deployment, secret preparation, schedules, and Getty app/API contracts, and must follow their current target-specific validation rules. The audit's focused workspace baseline was 15 tests passed across runtime-reconcile and cleanup suites; it does not establish retirement readiness. Existing historical recon remains unchanged above.
+
+## Scoped recon · Social media, scraping and crawling plans · 4 December 2026
+
+- Scope is the four selected findings from the December 4 dry run. The workspace index joins independently versioned backend and app plans. Source baseline is backend `18945a36d409654fcd3c585b48153894f723738b` and app `f86fca9785910a88bcf62d23e68ee5997d206bb9` on local main. Both were dirty. The show and brand pages already carried working edits. Read the owning checkout and its scoped diff before editing.
+- The audit passed 31 targeted backend tests covering Fandom discovery, IMDb row mapping, and Reddit capture v2. Planning rechecked the API suites `tests/api/routers/test_admin_fandom_sync.py` and `tests/api/routers/test_admin_show_sync_imdb_mediaindex_context.py`. Seven passed with one existing dependency deprecation warning. The regression cases in 059–062 are future checks.
+- Verified app command availability in the current checkout. pnpm 11.28.9 and Vitest 5.1.0 are installed. The local runner accepts `--maxWorkers=2`. `apps/web/package.json` owns the focused TypeScript check. The Playwright config provides `admin-chromium` and can attach to `https://admin.trr.localhost` through `PLAYWRIGHT_BASE_URL` with its auto-start disabled. No app suite, build, or live check ran in this planning pass.
+- Fandom uses the existing operation statuses and a full-directory retirement eligibility check. The season fix consumes the current degraded marker. The IMDb plan uses the existing terminal `errors` field and updates its app reader after the backend. Brand metrics use a nullable, actor-scoped payload under the current cache policy.
+- The audit's Codemaid scan was cancelled in the local admission queue before it ran. Reuse the source evidence and scoped test receipts. Keep future source, app and deployed acceptance evidence with the corresponding plan ID.
