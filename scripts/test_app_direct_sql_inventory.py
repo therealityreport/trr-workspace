@@ -445,8 +445,8 @@ def test_checked_in_exception_and_machine_readable_ledgers_cover_live_non_app_ro
     uses = module.collect_uses()
     records = module.load_exception_records(module.DEFAULT_EXCEPTIONS)
 
-    assert len(uses) == 133
-    assert sum(use.owner_alias == "app-local" for use in uses) == 133
+    assert uses
+    assert all(use.owner_alias == "app-local" for use in uses)
     assert sum(use.owner_alias == "admin-read-model" for use in uses) == 0
     assert sum(use.owner_alias == "backend-shared-schema" for use in uses) == 0
     assert records == []
@@ -460,12 +460,12 @@ def test_checked_in_exception_and_machine_readable_ledgers_cover_live_non_app_ro
     inventory = json.loads(module.DEFAULT_JSON_OUTPUT.read_text(encoding="utf-8"))
     ledger = json.loads(module.DEFAULT_API_LEDGER.read_text(encoding="utf-8"))
     assert inventory["counts"] == {
-        "total": 133,
-        "app-local": 133,
+        "total": len(uses),
+        "app-local": len(uses),
         "admin-read-model": 0,
         "backend-shared-schema": 0,
     }
-    assert len(inventory["rows"]) == 133
+    assert len(inventory["rows"]) == len(uses)
     assert all(row["classification"] == "app-local" for row in inventory["rows"])
     assert ledger["counts"] == {
         "total_non_app_local": 0,

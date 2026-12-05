@@ -35,6 +35,13 @@ PORTFUL_BROWSER_URL_ALLOWED_PARTS = (
 )
 
 
+def make_target_recipe(makefile_text: str, target: str) -> str:
+    """Return one Make target and its recipe, ending at the next blank line."""
+    start = makefile_text.index(f"\n{target}:")
+    end = makefile_text.find("\n\n", start + 1)
+    return makefile_text[start : end if end != -1 else len(makefile_text)]
+
+
 class WorkspaceAppEnvProjectionTests(unittest.TestCase):
     def run_workspace_helper(self, helper_call: str, env_overrides: dict[str, str]) -> str:
         text = DEV_SCRIPT.read_text(encoding="utf-8")
@@ -220,8 +227,8 @@ class WorkspaceAppEnvProjectionTests(unittest.TestCase):
         self.assertIn('WORKSPACE_PUBLIC_APP_URL="$WORKSPACE_PORTLESS_APP_URL"', dev_text)
         self.assertIn('WORKSPACE_PUBLIC_ADMIN_URL="$WORKSPACE_PORTLESS_ADMIN_URL"', dev_text)
         self.assertIn('WORKSPACE_PUBLIC_API_URL="$WORKSPACE_PORTLESS_API_URL"', dev_text)
-        self.assertIn("portless api.trr", dev_text)
-        self.assertIn("portless trr", dev_text)
+        self.assertIn('\\"\\$TRR_PORTLESS_BIN\\" api.trr --app-port', dev_text)
+        self.assertIn('\\"\\$TRR_PORTLESS_BIN\\" trr --app-port', dev_text)
         self.assertIn("| `WORKSPACE_USE_PORTLESS_URLS` | `1` | `1` |", contract_text)
         for command_prefix in makefile_text.split("bash scripts/dev-workspace.sh")[:-1]:
             self.assertIn("WORKSPACE_USE_PORTLESS_URLS=1", command_prefix[-300:])
@@ -322,10 +329,7 @@ class WorkspaceAppEnvProjectionTests(unittest.TestCase):
 
     def test_modal_instagram_auth_repair_target_runs_owner_guardrail(self) -> None:
         text = MAKEFILE.read_text(encoding="utf-8")
-        target = text[
-            text.index("\nmodal-instagram-auth-repair:")
-            : text.index("\n# Compatibility alias", text.index("\nmodal-instagram-auth-repair:"))
-        ]
+        target = make_target_recipe(text, "modal-instagram-auth-repair")
 
         self.assertIn("./scripts/modal-billing-guardrail.sh", target)
         self.assertIn('backend_dir="$${TRR_MODAL_BACKEND_DIR:-$(CURDIR)/TRR-Backend}"', target)
@@ -333,6 +337,10 @@ class WorkspaceAppEnvProjectionTests(unittest.TestCase):
         self.assertIn("TRR_MODAL_SOURCE_ENV=\"$$source_env\"", target)
         self.assertIn('python_cmd="$${TRR_BACKEND_PYTHON:-$(CURDIR)/TRR-Backend/.venv/bin/python}"', target)
         self.assertIn("scripts/modal/repair_instagram_auth.py --json", target)
+        self.assertLess(
+            target.index("./scripts/modal-billing-guardrail.sh"),
+            target.index("scripts/modal/repair_instagram_auth.py"),
+        )
 
     def test_dev_workspace_prints_effective_db_holder_budget(self) -> None:
         text = DEV_SCRIPT.read_text(encoding="utf-8")
@@ -447,11 +455,7 @@ class WorkspaceAppEnvProjectionTests(unittest.TestCase):
 
         dev_text = DEV_SCRIPT.read_text(encoding="utf-8")
         makefile_text = MAKEFILE.read_text(encoding="utf-8")
-        dev_hybrid = makefile_text[
-            makefile_text.index("\ndev-hybrid:") : makefile_text.index(
-                "\n# Compatibility alias", makefile_text.index("\ndev-hybrid:")
-            )
-        ]
+        dev_hybrid = make_target_recipe(makefile_text, "dev-hybrid")
         for key, value in remote_worker_launch_settings.items():
             if key == "WORKSPACE_TRR_REMOTE_SOCIAL_WORKERS":
                 self.assertIn(f"{key}={value}", dev_hybrid)
