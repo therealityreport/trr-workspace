@@ -433,7 +433,7 @@ openapi-v2-contract-check:
 	@cd TRR-APP && pnpm -C apps/web run generated:trr-v2-api-types:check
 
 runtime-capacity-check:
-	@python3 scripts/runtime_capacity.py check
+	@TRR-Backend/.venv/bin/python scripts/runtime_capacity.py check
 
 deployment-targets-check:
 	@python3 scripts/deployment_targets.py check
