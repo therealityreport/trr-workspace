@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import subprocess
-import time
 from pathlib import Path
 
 from scripts import instagram_auth_freshness as cli
@@ -13,7 +12,6 @@ def test_check_instagram_auth_freshness_reports_ok_without_side_effects(
 ) -> None:
     cookie_file = tmp_path / "instagram_cookies.json"
     cookie_file.write_text("{}", encoding="utf-8")
-    now = time.time()
     monkeypatch.setattr(cli, "DEFAULT_COOKIE_FILES", (cookie_file,))
     monkeypatch.setattr(cli, "_cookie_file_status", lambda now=None: [{"path": str(cookie_file), "present": True, "age_seconds": 12}])
     monkeypatch.setattr(cli, "_python_command", lambda: "python")
@@ -32,7 +30,6 @@ def test_check_instagram_auth_freshness_reports_ok_without_side_effects(
 
     payload = cli.check_instagram_auth_freshness()
 
-    assert now
     assert payload["state"] == "ok"
     assert payload["ok"] is True
     assert payload["side_effects"] == {

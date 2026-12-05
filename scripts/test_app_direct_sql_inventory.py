@@ -241,7 +241,6 @@ def test_stable_row_id_does_not_depend_on_line_number() -> None:
     module = load_inventory_module()
     source_path = Path("TRR-APP/apps/web/src/lib/server/admin/example.ts")
 
-    assert module.stable_row_id(source_path, "query", 3) == module.stable_row_id(source_path, "query", 3)
     assert module.stable_row_id(source_path, "query", 3) != module.stable_row_id(source_path, "query", 4)
 
 

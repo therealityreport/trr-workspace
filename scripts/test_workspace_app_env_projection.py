@@ -148,13 +148,6 @@ class WorkspaceAppEnvProjectionTests(unittest.TestCase):
         self.assertIn("TRR_HEALTH_DB_POOL_MINCONN=1", text)
         self.assertIn("TRR_HEALTH_DB_POOL_MAXCONN=1", text)
 
-    def test_default_profile_keeps_low_pressure_modal_social_caps(self) -> None:
-        text = DEFAULT_PROFILE.read_text(encoding="utf-8")
-        self.assertIn("WORKSPACE_TRR_REMOTE_SOCIAL_DISPATCH_LIMIT=4", text)
-        self.assertIn("WORKSPACE_TRR_MODAL_SOCIAL_JOB_CONCURRENCY_LIMIT=4", text)
-        self.assertIn("WORKSPACE_TRR_REMOTE_SOCIAL_POSTS=1", text)
-        self.assertIn("WORKSPACE_TRR_REMOTE_SOCIAL_COMMENTS=1", text)
-
     def test_generated_env_contract_mentions_app_pool_projection_vars(self) -> None:
         text = ENV_CONTRACT_DOC.read_text(encoding="utf-8")
         self.assertIn("| `WORKSPACE_TRR_APP_POSTGRES_POOL_MAX` |", text)

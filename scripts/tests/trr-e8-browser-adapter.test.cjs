@@ -93,16 +93,6 @@ function sentinelDefinition() {
   };
 }
 
-function selectExactlyOneTrrExtension(backends) {
-  const matches = backends.filter(
-    (candidate) => candidate?.type === "extension" && candidate.metadata?.profileName === "TRR",
-  );
-  if (matches.length !== 1) {
-    throw new Error(`Expected exactly one TRR Chrome extension backend; found ${matches.length}.`);
-  }
-  return matches[0];
-}
-
 test("request-capable adapter expressions never select playwright.evaluate", () => {
   const adapterSource = readFileSync(adapterPath, "utf8");
   const preflight = adapter.buildCapabilityPreflightExpression({ expectedOrigin: origin });
@@ -296,13 +286,6 @@ test("receipts reject sensitive markers and bounded-field escapes", async () => 
   assert.equal(Object.hasOwn(valid.sentinel, "finalUrl"), false);
   assert.equal(Object.hasOwn(valid.sentinel, "stack"), false);
   assert.equal(Object.hasOwn(valid.sentinel, "body"), false);
-});
-
-test("operator profile selector accepts exactly one TRR extension before tab creation", () => {
-  const trr = { id: "trr", type: "extension", metadata: { profileName: "TRR" } };
-  assert.equal(selectExactlyOneTrrExtension([{ id: "other", type: "extension", metadata: { profileName: "Codex" } }, trr]).id, "trr");
-  assert.throws(() => selectExactlyOneTrrExtension([]), /exactly one TRR Chrome extension backend; found 0/);
-  assert.throws(() => selectExactlyOneTrrExtension([trr, { ...trr, id: "trr-duplicate" }]), /exactly one TRR Chrome extension backend; found 2/);
 });
 
 test("narrow Make command and runbook preserve the CDP main-world hard-stop contract", () => {
