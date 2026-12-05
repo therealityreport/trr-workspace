@@ -62,14 +62,7 @@ The app snapshot route also emits `social_profile_dashboard_budget` with `initia
 
 ## Query Plan Prep
 
-Index work is intentionally deferred. Capture query-plan evidence first:
-
-```bash
-cd /Users/thomashulihan/Projects/TRR/TRR-Backend
-python scripts/db/social_profile_dashboard_explain.py --platform instagram --handle thetraitorsus --dry-run
-```
-
-Live EXPLAIN output is written under `TRR-Backend/tmp/social-profile-dashboard-explain/` and exits nonzero if an obvious large-table sequential scan is detected.
+Index work is intentionally deferred. The former `scripts/db/social_profile_dashboard_explain.py --dry-run` helper is not present in the current backend checkout; do not use that command or expect its old output directory or scan verdict. Follow [Query Plan Evidence Runbook](query-plan-evidence-runbook.md) and its existing `TRR-Backend/scripts/db/hot_path_explain/hot_path_explain.sql` harness for a bounded plain EXPLAIN. Collect live plans only for an explicitly selected database and retain the resulting artifact outside the repository.
 
 
 ## TikTok catalog policy (2026-10-27)

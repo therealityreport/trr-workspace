@@ -1,22 +1,17 @@
 # Modal-Safe Backend Deploy Set
 
-Status: index/current pointer. Do not deploy from the current shared checkout.
+Status: historical source-slice reference. This document does not identify a currently deployable patch.
 
-The current workspace is dirty with unrelated changes. Modal deployment must use
-the active deploy-slice handoff below or a clean tree containing only that
-slice's approved files.
+The 2026-09-25 read-only `scripts/modal-deploy-patch.sh --list` check found no approved Backend diff for this slice. The root checkout also had unrelated edits. Whether the earlier source revision reached Modal remains unverified.
 
-## Current Active Slice
+## Historical Slice
 
-- Active slice: [Backend model and Modal lock runtime slice](../../modal-deploy-slices/backend-model-lock-runtime.md)
+- Historical slice: [Backend model and Modal lock runtime slice](../../modal-deploy-slices/backend-model-lock-runtime.md)
 - Patch generator: `scripts/modal-deploy-patch.sh`
-- Dirty-checkout blocker: this shared checkout contains unrelated dirty files,
-  so direct Modal deploys from here risk shipping work outside the approved
-  slice.
-- SQL status: no SQL changes, no direct-SQL changes, and no Supabase migration
-  changes are part of the active Modal deploy slice.
+- This source slice is not an active release candidate until a new nonempty approved diff and exact target environment are confirmed.
+- The historical slice listed no SQL, direct-SQL, or Supabase migration changes.
 
-## Safe Workflow
+## Read-Only Review Workflow
 
 List the approved files and current dirty-file status:
 
@@ -24,11 +19,10 @@ List the approved files and current dirty-file status:
 scripts/modal-deploy-patch.sh --list
 ```
 
-Create a patch containing only the approved active slice:
+The old command would create a patch from current dirty files, which may be empty. Run it only after a new approved source diff exists:
 
 ```bash
 scripts/modal-deploy-patch.sh --patch /tmp/trr-modal-backend-model-lock-runtime.patch
 ```
 
-Apply that patch in a clean checkout or clean deploy tree, then follow the
-deploy, readiness, and rollback steps in the active slice doc.
+Do not deploy from this historical pointer. Resolve the exact source revision, Modal environment, and deployment state, then prepare a fresh release-specific handoff if work remains.

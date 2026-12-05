@@ -1,26 +1,21 @@
 # Auth Posture
 
-Last reviewed: 2026-04-14
+Original review: 2026-04-14. Authorization source rechecked: 2026-09-25.
 
-## Current state (pre-public)
+## Current source behavior
 
-TRR is not yet public. The backend DB layer accepts an `isAdmin` boolean passed
+The current app DB layer accepts an `isAdmin` boolean passed
 into `withAuthTransaction` / `queryWithAuth` (`TRR-APP/apps/web/src/lib/server/postgres.ts`)
 and forwards it into the Postgres session variable `app.is_admin`, which RLS
 policies read.
 
-The boolean is trusted from server-side allowlist/claims checks
-(`ADMIN_EMAIL_ALLOWLIST`, `ADMIN_DISPLAYNAME_ALLOWLIST`, Firebase custom claims).
+Current server-side authorization uses verified email and UID allowlists plus Firebase custom claims. `ADMIN_DISPLAYNAME_ALLOWLIST` is diagnostics-only and does not authorize.
 It is a **convention**, not a mechanical guarantee — a caller could pass
 `isAdmin: true` from client-derived state, and no code would stop it.
 
-This is acceptable pre-launch because:
-- There are no untrusted users yet.
-- Admin surfaces are locked behind `TRR_INTERNAL_ADMIN_SHARED_SECRET` and host
-  allowlists (see `TRR-APP/apps/web/src/lib/server/auth.ts`).
-- The attack surface is internal tooling only.
+The 2026-04-14 pre-public deferral rationale is historical. Public-launch status and deployment configuration were not rechecked for this note. Keep the caller-supplied `isAdmin` convention under review regardless of launch state.
 
-## Pre-launch TODO (before public release)
+## Open authorization-hardening proposal
 
 Derive `isAdmin` **inside** `withAuthTransaction` by querying an admins table
 against `firebaseUid`, rather than accepting it as a caller-provided parameter.
@@ -28,7 +23,7 @@ Remove the `isAdmin` field from `AuthContext`. This converts the load-bearing
 convention into a mechanical guarantee.
 
 Tracking: this file. When the work lands, delete this section and update the
-"Current state" section to describe the new posture.
+"Current source behavior" section to describe the new posture.
 
 ## Why documented here
 

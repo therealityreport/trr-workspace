@@ -3,8 +3,10 @@
 .loom-backup/
 TRR-APP/
 TRR-Backend/
-/graphify-out/
 # project-manager:graphify-corpus:end
+
+# Legacy in-repository output; current Project knowledge graphs live outside the checkout.
+/graphify-out/
 
 # Structural workspace index: history stays in original documents and Engram.
 # Keep nested repositories independently scoped; omit generated/planning evidence.

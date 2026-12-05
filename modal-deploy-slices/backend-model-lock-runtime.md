@@ -1,11 +1,10 @@
 # Backend Model and Modal Lock Runtime Slice
 
-Status: active Modal deploy handoff only. Do not deploy from the current shared
-checkout.
+Status: historical source-slice handoff. This is not a current Modal deploy candidate.
 
-This slice isolates the approved backend model/runtime and Modal lockfile
-changes. The current workspace is dirty with unrelated changes, so sending Modal
-from this checkout would risk deploying work outside this slice.
+At the 2026-09-25 audit baseline, `scripts/modal-deploy-patch.sh --list` found no approved Backend diff for this eight-file slice; exporting that empty patch cannot deliver the described runtime change. Whether an earlier revision was deployed remains unverified. The decisions, commands, test result, and rollback notes below are retained as historical evidence, not current operating instructions. Current operators must follow the workspace [AGENTS.md](../AGENTS.md) target and verification rules and the Backend deployment entrypoint `TRR-Backend/scripts/modal/deploy_backend.py --env <resolved-env>` from a reviewed source revision. Resolve and verify that environment explicitly; do not infer delivery or reuse the old patch commands as release authorization.
+
+This slice originally isolated the approved backend model/runtime and Modal lockfile changes. Its original dirty-checkout warning and clean-tree procedure below describe that dated source state.
 
 ## Deploy Decision
 

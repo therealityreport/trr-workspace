@@ -1,6 +1,6 @@
 # Legacy Playwright Artifact Note
 
-Workspace policy is Chrome DevTools MCP only for browser automation.
+Workspace policy permits any suitable supported browser tool for inspection; follow the current browser guidance in `AGENTS.md` and `docs/workspace/browser-debug.md`.
 
 If `.playwright-mcp/` exists in the workspace, treat it as a local legacy artifact and not a policy source.
 
