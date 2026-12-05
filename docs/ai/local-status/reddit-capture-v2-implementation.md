@@ -664,3 +664,41 @@ scheduling, lifecycle deletion, or analysis.
   edit is this existing task record. Native intent/response receipts, full target
   snapshots, API/DB verification, and `completion-receipt.json` are retained under
   `~/.codex/tmp/trr-reddit-window-topup-20261022/`.
+
+
+## Episode 6 refresh and temporary Instagram capacity — 2026-10-23
+
+- User authorized this refresh, temporary Instagram concurrency reduction and
+  restoration, with schedules and AI disabled. Lead owns this operator action and
+  appended record in the existing main checkout; unrelated edits/index are preserved.
+- Verified Supabase `vwxfvzutyufrkhfgoeaa` and Modal
+  `admin-56995/main/trr-backend-jobs`, v131 `ig-stall-scale-0422708b505d`.
+  Readiness passed. Session-pool saturation initially blocked reads; broad baseline
+  queries later timed out during concurrent lifecycle work. Small indexed batches
+  completed the read-only baseline without production configuration changes.
+- Instagram run `2aef72ed-110c-4af9-b2b3-4a45da170a32` was reduced through the
+  native, revision-fenced ExecutionPolicy command from 6/revision 5 to 2/revision 6.
+  Existing workers drained naturally. Intent, generation and placement were preserved;
+  one-shot transaction-pool control connections did not change runtime DSNs.
+- Frozen cutoff: `2026-10-23T19:35:18.981965Z` (15:35:18 Eastern).
+  Main run `9ade3fbc-aa39-4cb0-a6c8-a3f7863f868a` proved chronological discovery
+  boundaries and captured comments/media. Detail runs
+  `3429c433-4bd0-44f8-8480-0521570dc22c` and
+  `f597c628-241c-49cd-a7a1-ed329177fd86` refreshed 12 posts under older period keys.
+- All three runs completed: 204/204 required targets committed, zero unresolved
+  work and zero active scoped capture runs. Added 29 posts and 1,743 comments.
+  Season totals: 561 posts and 40,595 comments. Episode 6: 54 posts.
+  All 532 prior post IDs, 38,852 prior comment IDs and existing assignments survive.
+- Verification passed for 108 fresh comment/media phase rows across 54 affected
+  posts and 95 distinct affected mirrored assets with hosted locations, hashes and
+  byte metadata. This task did not independently download every object again.
+- Backend and authenticated production app verification passed: 54 Episode 6 posts,
+  HTTP 200, coverage 6 covered / 1 partial / 7 upcoming / 0 stale / 0 unknown.
+  Episode 6 is covered through the cutoff and remains partial against its future
+  October 28 end. Schedule, AI and scheduled-analysis settings remain unchanged/false.
+- Instagram was restored through the native command to 6/revision 7; independent
+  policy readback passed and six live worker children were observed afterward.
+  Task monitoring and verification processes exited normally.
+- No application source, schema or deployment changes were needed. TRR-APP build
+  not applicable (operator-only work); no fresh browser visual check was performed.
+  Detailed receipts: `~/.codex/tmp/trr-reddit-episode6-20261023/completion-receipt.json`.
