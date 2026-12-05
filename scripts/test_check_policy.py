@@ -4,6 +4,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 CHECK_POLICY = WORKSPACE_ROOT / "scripts" / "check-policy.sh"
@@ -59,8 +61,8 @@ def _symlink(path: Path, target: Path) -> None:
     path.symlink_to(target)
 
 
-def _seed_workspace_fixture(root: Path, *, invalid_entrypoint_claude: bool) -> Path:
-    _write(root / "AGENTS.md", ROOT_AGENTS)
+def _seed_workspace_fixture(root: Path, *, entrypoint_claude: str) -> Path:
+    _write(root / "AGENTS.md", ROOT_AGENTS.replace("untrusted input", "untrusted evidence"))
     _write(root / "TRR-Backend" / "AGENTS.md", REPO_AGENTS)
     _write(root / "TRR-APP" / "AGENTS.md", REPO_AGENTS)
 
@@ -77,15 +79,17 @@ def _seed_workspace_fixture(root: Path, *, invalid_entrypoint_claude: bool) -> P
     _write(root / "TRR-Backend" / "TRR Backend Brain" / "CLAUDE.md", BRAIN_CLAUDE)
     _write(root / "TRR-APP" / "TRR App Brain" / "CLAUDE.md", BRAIN_CLAUDE)
 
-    if invalid_entrypoint_claude:
+    if entrypoint_claude == "file":
         bad = "# not a pointer shim\n\nThis should fail policy validation.\n"
         _write(root / "CLAUDE.md", bad)
         _write(root / "TRR-Backend" / "CLAUDE.md", bad)
         _write(root / "TRR-APP" / "CLAUDE.md", bad)
-    else:
+    elif entrypoint_claude == "symlink":
         _symlink(root / "CLAUDE.md", root / "AGENTS.md")
         _symlink(root / "TRR-Backend" / "CLAUDE.md", root / "TRR-Backend" / "AGENTS.md")
         _symlink(root / "TRR-APP" / "CLAUDE.md", root / "TRR-APP" / "AGENTS.md")
+    else:
+        assert entrypoint_claude == "absent"
 
     return root
 
@@ -103,26 +107,30 @@ def _run_check_policy(root: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_check_policy_fails_when_entrypoint_claude_files_are_not_symlinks(tmp_path: Path) -> None:
-    fixture_root = _seed_workspace_fixture(tmp_path / "workspace", invalid_entrypoint_claude=True)
+@pytest.mark.parametrize("entrypoint_claude", ["file", "symlink"])
+def test_check_policy_rejects_project_entrypoint_claude_files(tmp_path: Path, entrypoint_claude: str) -> None:
+    fixture_root = _seed_workspace_fixture(tmp_path / "workspace", entrypoint_claude=entrypoint_claude)
 
     result = _run_check_policy(fixture_root)
 
     assert result.returncode == 1
-    assert "must be a symlink" in result.stderr
+    assert "must be absent; use AGENTS.md only" in result.stderr
 
 
-def test_check_policy_accepts_valid_entrypoint_symlinks(tmp_path: Path) -> None:
-    fixture_root = _seed_workspace_fixture(tmp_path / "workspace", invalid_entrypoint_claude=False)
+def test_check_policy_accepts_absent_project_claude_files(tmp_path: Path) -> None:
+    fixture_root = _seed_workspace_fixture(tmp_path / "workspace", entrypoint_claude="absent")
+    with (fixture_root / "AGENTS.md").open("a") as policy:
+        policy.write("\n" + "Account binding guidance. " * 220)
 
     result = _run_check_policy(fixture_root)
 
     assert result.returncode == 0
     assert "[check-policy] OK" in result.stdout
+    assert "600-word readability target" in result.stderr
 
 
-def test_check_policy_ignores_brain_claude_docs_when_entrypoint_symlinks_are_valid(tmp_path: Path) -> None:
-    fixture_root = _seed_workspace_fixture(tmp_path / "workspace", invalid_entrypoint_claude=False)
+def test_check_policy_ignores_brain_claude_docs_when_project_entrypoints_are_absent(tmp_path: Path) -> None:
+    fixture_root = _seed_workspace_fixture(tmp_path / "workspace", entrypoint_claude="absent")
 
     result = _run_check_policy(fixture_root)
 

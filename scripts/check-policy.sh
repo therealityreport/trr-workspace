@@ -55,8 +55,8 @@ AGENTS_FILES=(
   "$POLICY_ROOT/TRR-APP/AGENTS.md"
 )
 
-# Only the three repo entrypoint CLAUDE.md files are policy-managed pointer shims.
-# Brain-local CLAUDE.md files remain substantive boot docs and are intentionally excluded.
+# Project entrypoints use AGENTS.md only. Brain-local CLAUDE.md boot docs
+# remain substantive and are intentionally excluded.
 collect_entrypoint_claude_files() {
   local candidate
   for candidate in \
@@ -154,7 +154,7 @@ check_root_agents() {
     failures=$((failures + 1))
   fi
 
-  if ! rg -q 'untrusted input' "$file"; then
+  if ! rg -qi 'untrusted (input|evidence|content)' "$file"; then
     echo "[check-policy] ERROR: missing explicit untrusted-input language in $file" >&2
     failures=$((failures + 1))
   fi
@@ -166,8 +166,9 @@ check_root_agents() {
 
   word_count="$(wc -w < "$file" | tr -d ' ')"
   if [[ "$word_count" -gt 600 ]]; then
-    echo "[check-policy] ERROR: $file exceeds 600 words ($word_count)." >&2
-    failures=$((failures + 1))
+    # The owning policy may need account bindings and safety requirements that
+    # exceed the original router-only size target. Length is editorial advice.
+    echo "[check-policy] WARNING: $file exceeds the 600-word readability target ($word_count)." >&2
   fi
 }
 
@@ -212,51 +213,10 @@ check_root_agents
 check_repo_agents "$POLICY_ROOT/TRR-Backend/AGENTS.md"
 check_repo_agents "$POLICY_ROOT/TRR-APP/AGENTS.md"
 
-expected_claude_target() {
-  local file="$1"
-  local agents_path="$POLICY_ROOT/AGENTS.md"
-
-  case "$file" in
-    "$POLICY_ROOT/TRR-Backend"/*)
-      agents_path="$POLICY_ROOT/TRR-Backend/AGENTS.md"
-      ;;
-    "$POLICY_ROOT/TRR-APP"/*)
-      agents_path="$POLICY_ROOT/TRR-APP/AGENTS.md"
-      ;;
-  esac
-
-  printf '%s\n' "$agents_path"
-}
-
-resolve_symlink_target_path() {
-  python3 - "$1" <<'PY'
-import os
-import sys
-
-path = sys.argv[1]
-target = os.readlink(path)
-print(os.path.abspath(os.path.join(os.path.dirname(path), target)))
-PY
-}
-
 if [[ "${#CLAUDE_FILES[@]}" -gt 0 ]]; then
   for file in "${CLAUDE_FILES[@]}"; do
-    if [[ ! -e "$file" && ! -L "$file" ]]; then
-      echo "[check-policy] ERROR: missing file $file" >&2
-      failures=$((failures + 1))
-      continue
-    fi
-
-    if [[ ! -L "$file" ]]; then
-      echo "[check-policy] ERROR: $file must be a symlink to its matching AGENTS.md file." >&2
-      failures=$((failures + 1))
-      continue
-    fi
-
-    expected_target="$(expected_claude_target "$file")"
-    symlink_target_path="$(resolve_symlink_target_path "$file")"
-    if [[ "$symlink_target_path" != "$expected_target" ]]; then
-      echo "[check-policy] ERROR: $file must point to $expected_target (got $symlink_target_path)." >&2
+    if [[ -e "$file" || -L "$file" ]]; then
+      echo "[check-policy] ERROR: project entrypoint $file must be absent; use AGENTS.md only." >&2
       failures=$((failures + 1))
     fi
   done
