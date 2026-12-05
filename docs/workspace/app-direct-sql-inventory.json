@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/app-direct-sql-inventory.py",
   "counts": {
-    "total": 135,
-    "app-local": 135,
+    "total": 140,
+    "app-local": 140,
     "admin-read-model": 0,
     "backend-shared-schema": 0
   },
@@ -306,7 +306,7 @@
       "id": "app-sql-c4131c4f7ecd470c",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/fetch.ts",
-        "line": 148,
+        "line": 149,
         "symbol": "query",
         "ordinal": 1,
         "context": "fetchSurveyResponses"
@@ -320,7 +320,7 @@
       "id": "app-sql-b04b022bb34f8791",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/fetch.ts",
-        "line": 152,
+        "line": 153,
         "symbol": "query",
         "ordinal": 2,
         "context": "fetchSurveyResponses"
@@ -334,7 +334,7 @@
       "id": "app-sql-ab580035b98283bc",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/fetch.ts",
-        "line": 173,
+        "line": 174,
         "symbol": "query",
         "ordinal": 3,
         "context": "fetchSurveyResponseById"
@@ -348,7 +348,7 @@
       "id": "app-sql-c22192a5ebbdc0a9",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/fetch.ts",
-        "line": 203,
+        "line": 204,
         "symbol": "query",
         "ordinal": 4,
         "context": "exportSurveyResponses"
@@ -362,7 +362,7 @@
       "id": "app-sql-2269d76833fbcaf2",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 19,
+        "line": 20,
         "symbol": "query",
         "ordinal": 1,
         "context": "listSurveys"
@@ -376,7 +376,7 @@
       "id": "app-sql-3aa109cbd4a99217",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 26,
+        "line": 27,
         "symbol": "query",
         "ordinal": 2,
         "context": "getSurveyBySlug"
@@ -390,7 +390,7 @@
       "id": "app-sql-f8d0d27393e4e6bc",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 34,
+        "line": 35,
         "symbol": "query",
         "ordinal": 3,
         "context": "getSurveyById"
@@ -404,7 +404,7 @@
       "id": "app-sql-90b21058f271caa0",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 53,
+        "line": 54,
         "symbol": "withAuthTransaction",
         "ordinal": 1,
         "context": "createSurvey"
@@ -418,7 +418,7 @@
       "id": "app-sql-27292d9b5b3139c6",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 54,
+        "line": 55,
         "symbol": "query",
         "ordinal": 4,
         "context": "createSurvey"
@@ -432,7 +432,7 @@
       "id": "app-sql-cb6fd20449590b93",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 82,
+        "line": 83,
         "symbol": "withAuthTransaction",
         "ordinal": 2,
         "context": "updateSurvey"
@@ -446,7 +446,7 @@
       "id": "app-sql-25f87907f4b1727e",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 109,
+        "line": 110,
         "symbol": "query",
         "ordinal": 5,
         "context": "updateSurvey"
@@ -460,7 +460,7 @@
       "id": "app-sql-0ecb178552e41d92",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 121,
+        "line": 122,
         "symbol": "withAuthTransaction",
         "ordinal": 3,
         "context": "deleteSurvey"
@@ -474,7 +474,7 @@
       "id": "app-sql-214a28de073a1e11",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 122,
+        "line": 123,
         "symbol": "query",
         "ordinal": 6,
         "context": "deleteSurvey"
@@ -488,7 +488,7 @@
       "id": "app-sql-014e743ddfd6a22d",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 135,
+        "line": 136,
         "symbol": "query",
         "ordinal": 7,
         "context": "listQuestions"
@@ -502,21 +502,35 @@
       "id": "app-sql-36ff778d199a9e52",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 143,
+        "line": 152,
         "symbol": "query",
         "ordinal": 8,
-        "context": "getQuestionById"
+        "context": "getQuestionForSurvey"
       },
       "classification": "app-local",
       "risk": "medium",
-      "excerpt": "const result = await query<SurveyQuestion>(",
+      "excerpt": "const result = client ? await client.query<SurveyQuestion>(sql, values) : await query<SurveyQuestion>(sql, values);",
+      "exception": null
+    },
+    {
+      "id": "app-sql-1c4ef77443f8138e",
+      "source": {
+        "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
+        "line": 152,
+        "symbol": "query",
+        "ordinal": 9,
+        "context": "getQuestionForSurvey"
+      },
+      "classification": "app-local",
+      "risk": "medium",
+      "excerpt": "const result = client ? await client.query<SurveyQuestion>(sql, values) : await query<SurveyQuestion>(sql, values);",
       "exception": null
     },
     {
       "id": "app-sql-7f042bfc41840e41",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 164,
+        "line": 177,
         "symbol": "withAuthTransaction",
         "ordinal": 4,
         "context": "createQuestion"
@@ -527,12 +541,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-1c4ef77443f8138e",
+      "id": "app-sql-b5e0d6c2243abc51",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 168,
+        "line": 181,
         "symbol": "query",
-        "ordinal": 9,
+        "ordinal": 10,
         "context": "createQuestion"
       },
       "classification": "app-local",
@@ -541,12 +555,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-b5e0d6c2243abc51",
+      "id": "app-sql-8dea29d5c6761756",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 175,
+        "line": 188,
         "symbol": "query",
-        "ordinal": 10,
+        "ordinal": 11,
         "context": "createQuestion"
       },
       "classification": "app-local",
@@ -558,7 +572,7 @@
       "id": "app-sql-aa103b688dacd9ff",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 207,
+        "line": 225,
         "symbol": "withAuthTransaction",
         "ordinal": 5,
         "context": "updateQuestion"
@@ -569,12 +583,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-8dea29d5c6761756",
+      "id": "app-sql-35eeb26467560435",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 242,
+        "line": 259,
         "symbol": "query",
-        "ordinal": 11,
+        "ordinal": 12,
         "context": "updateQuestion"
       },
       "classification": "app-local",
@@ -586,7 +600,7 @@
       "id": "app-sql-b1b3ee780c70079d",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 254,
+        "line": 272,
         "symbol": "withAuthTransaction",
         "ordinal": 6,
         "context": "deleteQuestion"
@@ -597,12 +611,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-35eeb26467560435",
+      "id": "app-sql-048d87b7199f910f",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 255,
+        "line": 273,
         "symbol": "query",
-        "ordinal": 12,
+        "ordinal": 13,
         "context": "deleteQuestion"
       },
       "classification": "app-local",
@@ -611,27 +625,13 @@
       "exception": null
     },
     {
-      "id": "app-sql-048d87b7199f910f",
-      "source": {
-        "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 268,
-        "symbol": "query",
-        "ordinal": 13,
-        "context": "listOptions"
-      },
-      "classification": "app-local",
-      "risk": "medium",
-      "excerpt": "const result = await query<QuestionOption>(",
-      "exception": null
-    },
-    {
       "id": "app-sql-6fe9ed4ed6d4128a",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 276,
+        "line": 289,
         "symbol": "query",
         "ordinal": 14,
-        "context": "getOptionById"
+        "context": "listOptions"
       },
       "classification": "app-local",
       "risk": "medium",
@@ -642,7 +642,7 @@
       "id": "app-sql-90942cffbd85f984",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 295,
+        "line": 317,
         "symbol": "withAuthTransaction",
         "ordinal": 7,
         "context": "createOption"
@@ -656,7 +656,7 @@
       "id": "app-sql-24f3558135e9b8ae",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 298,
+        "line": 320,
         "symbol": "query",
         "ordinal": 15,
         "context": "createOption"
@@ -670,7 +670,7 @@
       "id": "app-sql-5320af4aebfd9281",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 305,
+        "line": 327,
         "symbol": "query",
         "ordinal": 16,
         "context": "createOption"
@@ -684,7 +684,7 @@
       "id": "app-sql-78a79858a5b0598b",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 333,
+        "line": 361,
         "symbol": "withAuthTransaction",
         "ordinal": 8,
         "context": "updateOption"
@@ -698,9 +698,23 @@
       "id": "app-sql-1d6eafc23f729df1",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 360,
+        "line": 384,
         "symbol": "query",
         "ordinal": 17,
+        "context": "updateOption"
+      },
+      "classification": "app-local",
+      "risk": "medium",
+      "excerpt": "const result = await client.query<QuestionOption>(",
+      "exception": null
+    },
+    {
+      "id": "app-sql-f41886656961dc7b",
+      "source": {
+        "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
+        "line": 391,
+        "symbol": "query",
+        "ordinal": 18,
         "context": "updateOption"
       },
       "classification": "app-local",
@@ -712,7 +726,7 @@
       "id": "app-sql-cb32d04454501030",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 372,
+        "line": 405,
         "symbol": "withAuthTransaction",
         "ordinal": 9,
         "context": "deleteOption"
@@ -723,12 +737,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-f41886656961dc7b",
+      "id": "app-sql-a56c0d85785113c0",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 373,
+        "line": 406,
         "symbol": "query",
-        "ordinal": 18,
+        "ordinal": 19,
         "context": "deleteOption"
       },
       "classification": "app-local",
@@ -737,27 +751,13 @@
       "exception": null
     },
     {
-      "id": "app-sql-a56c0d85785113c0",
-      "source": {
-        "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 386,
-        "symbol": "query",
-        "ordinal": 19,
-        "context": "listRuns"
-      },
-      "classification": "app-local",
-      "risk": "medium",
-      "excerpt": "const result = await query<SurveyRun>(",
-      "exception": null
-    },
-    {
       "id": "app-sql-f56b87bd8f78f4ef",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 394,
+        "line": 419,
         "symbol": "query",
         "ordinal": 20,
-        "context": "getRunById"
+        "context": "listRuns"
       },
       "classification": "app-local",
       "risk": "medium",
@@ -768,9 +768,37 @@
       "id": "app-sql-e0e7595962a16073",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 402,
+        "line": 436,
         "symbol": "query",
         "ordinal": 21,
+        "context": "getRunForSurvey"
+      },
+      "classification": "app-local",
+      "risk": "medium",
+      "excerpt": "const result = client ? await client.query<SurveyRun>(sql, values) : await query<SurveyRun>(sql, values);",
+      "exception": null
+    },
+    {
+      "id": "app-sql-e0f867f23589f5e4",
+      "source": {
+        "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
+        "line": 436,
+        "symbol": "query",
+        "ordinal": 22,
+        "context": "getRunForSurvey"
+      },
+      "classification": "app-local",
+      "risk": "medium",
+      "excerpt": "const result = client ? await client.query<SurveyRun>(sql, values) : await query<SurveyRun>(sql, values);",
+      "exception": null
+    },
+    {
+      "id": "app-sql-1d4802852a969a6d",
+      "source": {
+        "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
+        "line": 441,
+        "symbol": "query",
+        "ordinal": 23,
         "context": "getRunByKey"
       },
       "classification": "app-local",
@@ -782,7 +810,7 @@
       "id": "app-sql-7431a5a885ed4937",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 424,
+        "line": 470,
         "symbol": "withAuthTransaction",
         "ordinal": 10,
         "context": "createRun"
@@ -793,12 +821,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-e0f867f23589f5e4",
+      "id": "app-sql-0f4edff1b0287349",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 425,
+        "line": 471,
         "symbol": "query",
-        "ordinal": 22,
+        "ordinal": 24,
         "context": "createRun"
       },
       "classification": "app-local",
@@ -810,7 +838,7 @@
       "id": "app-sql-15c5d06b561b5a5f",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 459,
+        "line": 510,
         "symbol": "withAuthTransaction",
         "ordinal": 11,
         "context": "updateRun"
@@ -821,12 +849,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-1d4802852a969a6d",
+      "id": "app-sql-5afcfb0cac063ed3",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 498,
+        "line": 548,
         "symbol": "query",
-        "ordinal": 23,
+        "ordinal": 25,
         "context": "updateRun"
       },
       "classification": "app-local",
@@ -838,7 +866,7 @@
       "id": "app-sql-aaf4b50f47c90b22",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 510,
+        "line": 561,
         "symbol": "withAuthTransaction",
         "ordinal": 12,
         "context": "deleteRun"
@@ -849,12 +877,40 @@
       "exception": null
     },
     {
-      "id": "app-sql-0f4edff1b0287349",
+      "id": "app-sql-18e6a58021994437",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 511,
+        "line": 565,
         "symbol": "query",
-        "ordinal": 24,
+        "ordinal": 26,
+        "context": "deleteRun"
+      },
+      "classification": "app-local",
+      "risk": "medium",
+      "excerpt": "const run = await client.query(",
+      "exception": null
+    },
+    {
+      "id": "app-sql-3e6519e5e78e7968",
+      "source": {
+        "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
+        "line": 571,
+        "symbol": "query",
+        "ordinal": 27,
+        "context": "deleteRun"
+      },
+      "classification": "app-local",
+      "risk": "medium",
+      "excerpt": "const responses = await client.query(",
+      "exception": null
+    },
+    {
+      "id": "app-sql-f828d30a9dcdc734",
+      "source": {
+        "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
+        "line": 577,
+        "symbol": "query",
+        "ordinal": 28,
         "context": "deleteRun"
       },
       "classification": "app-local",
@@ -866,7 +922,7 @@
       "id": "app-sql-1d8c7158945e239a",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 531,
+        "line": 598,
         "symbol": "withAuthTransaction",
         "ordinal": 13,
         "context": "listResponses"
@@ -877,12 +933,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-5afcfb0cac063ed3",
+      "id": "app-sql-ecfd2baa9aef855a",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 532,
+        "line": 599,
         "symbol": "query",
-        "ordinal": 25,
+        "ordinal": 29,
         "context": "listResponses"
       },
       "classification": "app-local",
@@ -894,7 +950,7 @@
       "id": "app-sql-de1561a3ec1ce23a",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 544,
+        "line": 613,
         "symbol": "withAuthTransaction",
         "ordinal": 14,
         "context": "getResponseWithAnswers"
@@ -905,12 +961,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-18e6a58021994437",
+      "id": "app-sql-ec3de20938aedf65",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 545,
+        "line": 614,
         "symbol": "query",
-        "ordinal": 26,
+        "ordinal": 30,
         "context": "getResponseWithAnswers"
       },
       "classification": "app-local",
@@ -919,12 +975,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-3e6519e5e78e7968",
+      "id": "app-sql-1e807f963b08bbde",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 552,
+        "line": 621,
         "symbol": "query",
-        "ordinal": 27,
+        "ordinal": 31,
         "context": "getResponseWithAnswers"
       },
       "classification": "app-local",
@@ -936,7 +992,7 @@
       "id": "app-sql-7d3aa4f30c5d75eb",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 568,
+        "line": 638,
         "symbol": "withAuthTransaction",
         "ordinal": 15,
         "context": "listResponsesWithAnswers"
@@ -947,12 +1003,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-f828d30a9dcdc734",
+      "id": "app-sql-e0f6e96f7fa2fd21",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 569,
+        "line": 639,
         "symbol": "query",
-        "ordinal": 28,
+        "ordinal": 32,
         "context": "listResponsesWithAnswers"
       },
       "classification": "app-local",
@@ -961,12 +1017,12 @@
       "exception": null
     },
     {
-      "id": "app-sql-ecfd2baa9aef855a",
+      "id": "app-sql-2d35fdf3f7aedc56",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 577,
+        "line": 647,
         "symbol": "query",
-        "ordinal": 29,
+        "ordinal": 33,
         "context": "listResponsesWithAnswers"
       },
       "classification": "app-local",
@@ -975,17 +1031,31 @@
       "exception": null
     },
     {
-      "id": "app-sql-ec3de20938aedf65",
+      "id": "app-sql-815d3ea514907d6e",
       "source": {
         "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
-        "line": 597,
-        "symbol": "query",
-        "ordinal": 30,
+        "line": 671,
+        "symbol": "withAuthTransaction",
+        "ordinal": 16,
         "context": "getResponseCount"
       },
       "classification": "app-local",
       "risk": "medium",
-      "excerpt": "const result = await query<{ count: string }>(",
+      "excerpt": "return withAuthTransaction(authContext, async (client) => {",
+      "exception": null
+    },
+    {
+      "id": "app-sql-302acc66331a48b2",
+      "source": {
+        "path": "TRR-APP/apps/web/src/lib/server/surveys/normalized-survey-admin-repository.ts",
+        "line": 672,
+        "symbol": "query",
+        "ordinal": 34,
+        "context": "getResponseCount"
+      },
+      "classification": "app-local",
+      "risk": "medium",
+      "excerpt": "const result = await client.query<{ count: string }>(",
       "exception": null
     },
     {
