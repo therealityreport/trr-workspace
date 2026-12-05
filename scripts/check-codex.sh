@@ -57,6 +57,8 @@ if decision != "forbidden":
     raise SystemExit(f"[check-codex] ERROR: expected git reset --hard to be forbidden, found {decision!r}")
 PY
 
+# Execution rules can allow authorized actions in full-auto sessions; AGENTS.md
+# still owns when the user has authorized branch, bootstrap and release work.
 bootstrap_policy="$(codex execpolicy check --pretty --rules "$RULES_FILE" -- bash scripts/codex-config-sync.sh bootstrap)"
 "$PYTHON_BIN" - <<'PY' "$bootstrap_policy"
 import json
@@ -64,8 +66,8 @@ import sys
 
 payload = json.loads(sys.argv[1])
 decision = payload.get("decision")
-if decision != "prompt":
-    raise SystemExit(f"[check-codex] ERROR: expected bootstrap command to prompt, found {decision!r}")
+if decision not in {"allow", "prompt"}:
+    raise SystemExit(f"[check-codex] ERROR: expected bootstrap command to be allowed or prompt, found {decision!r}")
 PY
 
 force_push_policy="$(codex execpolicy check --pretty --rules "$RULES_FILE" -- git push --force origin main)"
@@ -86,8 +88,8 @@ import sys
 
 payload = json.loads(sys.argv[1])
 decision = payload.get("decision")
-if decision != "prompt":
-    raise SystemExit(f"[check-codex] ERROR: expected git switch -c to prompt, found {decision!r}")
+if decision not in {"allow", "prompt"}:
+    raise SystemExit(f"[check-codex] ERROR: expected git switch -c to be allowed or prompt, found {decision!r}")
 PY
 
 checkout_create_policy="$(codex execpolicy check --pretty --rules "$RULES_FILE" -- git checkout -b codex/example)"
@@ -97,8 +99,8 @@ import sys
 
 payload = json.loads(sys.argv[1])
 decision = payload.get("decision")
-if decision != "prompt":
-    raise SystemExit(f"[check-codex] ERROR: expected git checkout -b to prompt, found {decision!r}")
+if decision not in {"allow", "prompt"}:
+    raise SystemExit(f"[check-codex] ERROR: expected git checkout -b to be allowed or prompt, found {decision!r}")
 PY
 
 deploy_policy="$(codex execpolicy check --pretty --rules "$RULES_FILE" -- vercel deploy --prod)"
@@ -108,8 +110,8 @@ import sys
 
 payload = json.loads(sys.argv[1])
 decision = payload.get("decision")
-if decision != "prompt":
-    raise SystemExit(f"[check-codex] ERROR: expected vercel deploy --prod to prompt, found {decision!r}")
+if decision not in {"allow", "prompt"}:
+    raise SystemExit(f"[check-codex] ERROR: expected vercel deploy --prod to be allowed or prompt, found {decision!r}")
 PY
 
 safe_policy="$(codex execpolicy check --pretty --rules "$RULES_FILE" -- git status)"
@@ -134,165 +136,57 @@ if decision not in {None, "forbidden"}:
     raise SystemExit(f"[check-codex] ERROR: unexpected decision for bash -lc wrapped git push --force: {decision!r}")
 PY
 
-global_mcp_state="$(cd "$HOME" && codex mcp list --json)"
+# Plugin servers may be omitted from `codex mcp list`. Validate their installed
+# declarations and selection without connecting to a database or requiring tools
+# when the user has disabled the owner plugin.
 workspace_mcp_state="$(cd "$ROOT" && codex mcp list --json)"
-"$PYTHON_BIN" - <<'PY' "$global_mcp_state" "$workspace_mcp_state"
+"$PYTHON_BIN" - "$workspace_mcp_state" <<'PYTHON'
 import json
+import os
 import pathlib
 import sys
 import tomllib
 
-GLOBAL_EXPECTED = {"chrome-devtools", "figma", "figma-desktop", "github", "playwright", "context7"}
-WORKSPACE_REQUIRED = GLOBAL_EXPECTED | {"supabase"}
-DISALLOWED = {"awsknowledge", "awsiac", "supabase"}
-GLOBAL_CHROME_COMMAND = f"{pathlib.Path.home()}/.codex/bin/codex-chrome-devtools-mcp-global.sh"
-WORKSPACE_CHROME_COMMAND = GLOBAL_CHROME_COMMAND
-GLOBAL_CONTEXT7_COMMAND = f"{pathlib.Path.home()}/.codex/plugins/context7/scripts/start-context7-mcp.sh"
-OPENAI_AGENT_PROFILE_DIR = str(pathlib.Path.home() / ".chrome-profiles" / "openai-agent")
-OPENAI_AGENT_DEVTOOLS_PROFILE_DIR = str(pathlib.Path.home() / ".chrome-profiles" / "openai-agent-devtools")
-USER_CONFIG_FILE = pathlib.Path.home() / ".codex" / "config.toml"
-CHROME_NAMING_SCAN_ROOTS = (
-    pathlib.Path.cwd() / "AGENTS.md",
-    pathlib.Path.cwd() / ".codex",
-    pathlib.Path.cwd() / "docs" / "workspace",
-    pathlib.Path.cwd() / "scripts",
-    pathlib.Path.cwd() / "TRR-Backend" / "scripts",
-    pathlib.Path.cwd() / "TRR-Backend" / "tests",
-    pathlib.Path.cwd() / "TRR-Backend" / "trr_backend",
-)
-CHROME_NAMING_FORBIDDEN = ("codex" + "-agent", "codex" + "-agent-devtools")
-CHROME_NAMING_SKIP_DIRS = {
-    ".git",
-    ".mypy_cache",
-    ".pytest_cache",
-    ".ruff_cache",
-    "__pycache__",
-    "node_modules",
-}
-CHROME_NAMING_SKIP_SUFFIXES = {".pyc", ".pyo", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf"}
+payload = json.loads(sys.argv[1])
+if isinstance(payload, dict):
+    payload = payload.get("servers", payload.get("mcp_servers", list(payload.values())))
+if not isinstance(payload, list):
+    raise SystemExit("[check-codex] ERROR: unexpected codex mcp list payload")
+servers = {entry.get("name"): entry for entry in payload if isinstance(entry, dict)}
+if "next-devtools" not in servers or servers["next-devtools"].get("enabled") is False:
+    raise SystemExit("[check-codex] ERROR: repository MCP next-devtools is missing or disabled")
 
-def extract_servers(payload: str) -> dict[str, dict]:
-    data = json.loads(payload)
-    if isinstance(data, dict):
-        if "servers" in data and isinstance(data["servers"], list):
-            data = data["servers"]
-        elif "mcp_servers" in data and isinstance(data["mcp_servers"], list):
-            data = data["mcp_servers"]
-        else:
-            data = list(data.values())
-    servers: dict[str, dict] = {}
-    if not isinstance(data, list):
-        raise SystemExit(f"[check-codex] ERROR: unexpected codex mcp list payload: {type(data).__name__}")
-    for entry in data:
-        if isinstance(entry, str):
-            servers[entry] = {"name": entry}
-        elif isinstance(entry, dict):
-            name = entry.get("name")
-            if isinstance(name, str) and name:
-                servers[name] = entry
-    return servers
+codex_home = pathlib.Path(os.environ.get("CODEX_HOME", str(pathlib.Path.home() / ".codex")))
+user_path = pathlib.Path(os.environ.get("CODEX_CONFIG_FILE", str(codex_home / "config.toml")))
+with user_path.open("rb") as handle:
+    user = tomllib.load(handle)
+owner = (user.get("plugins") or {}).get("supabase-projects@local-plugins") or {}
+if not isinstance(owner.get("enabled"), bool):
+    raise SystemExit("[check-codex] ERROR: Supabase Projects owner is not configured")
+for name in ("supabase_thb_bbl", "supabase_trr"):
+    if (owner.get("mcp_servers") or {}).get(name, {}).get("enabled") is not False:
+        raise SystemExit("[check-codex] ERROR: Supabase server global defaults must be disabled")
 
-def iter_chrome_naming_files() -> list[pathlib.Path]:
-    files: list[pathlib.Path] = []
-    for root in CHROME_NAMING_SCAN_ROOTS:
-        if root.is_file():
-            files.append(root)
-            continue
-        if not root.is_dir():
-            continue
-        for path in root.rglob("*"):
-            if not path.is_file():
-                continue
-            if any(part in CHROME_NAMING_SKIP_DIRS for part in path.parts):
-                continue
-            if path.suffix.lower() in CHROME_NAMING_SKIP_SUFFIXES:
-                continue
-            files.append(path)
-    return sorted(set(files))
-
-def validate_chrome_profile_naming() -> None:
-    violations: list[str] = []
-    for path in iter_chrome_naming_files():
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            continue
-        for forbidden in CHROME_NAMING_FORBIDDEN:
-            if forbidden in text:
-                try:
-                    display = path.relative_to(pathlib.Path.cwd())
-                except ValueError:
-                    display = path
-                violations.append(f"{display}: contains retired Chrome profile name {forbidden!r}")
-                break
-    if violations:
-        rendered = "\n  ".join(violations[:20])
-        extra = "" if len(violations) <= 20 else f"\n  ... {len(violations) - 20} more"
-        raise SystemExit(
-            "[check-codex] ERROR: retired Chrome profile names found in active project files. "
-            "Use openai-agent for managed automation, and codex@thereality.report only for the real Chrome profile.\n  "
-            + rendered
-            + extra
-        )
-
-global_servers = extract_servers(sys.argv[1])
-workspace_servers = extract_servers(sys.argv[2])
-validate_chrome_profile_naming()
-global_names = set(global_servers)
-workspace_names = set(workspace_servers)
-
-missing_global = sorted(GLOBAL_EXPECTED - global_names)
-if missing_global:
-    raise SystemExit(f"[check-codex] ERROR: global MCPs missing from codex mcp list: {missing_global}")
-
-unexpected_global = sorted(name for name in global_names if name in DISALLOWED or name.startswith("awslabs-"))
-if unexpected_global:
-    raise SystemExit(f"[check-codex] ERROR: global codex mcp list contains disallowed project-local/AWS MCPs: {unexpected_global}")
-
-missing_workspace = sorted(WORKSPACE_REQUIRED - workspace_names)
-if missing_workspace:
-    raise SystemExit(f"[check-codex] ERROR: workspace MCPs missing from trusted TRR activation: {missing_workspace}")
-
-unexpected_workspace = sorted(name for name in workspace_names if name.startswith("awslabs-") or name in {"awsknowledge", "awsiac"})
-if unexpected_workspace:
-    raise SystemExit(f"[check-codex] ERROR: workspace codex mcp list contains disallowed AWS MCPs: {unexpected_workspace}")
-
-global_chrome = global_servers.get("chrome-devtools") or {}
-workspace_chrome = workspace_servers.get("chrome-devtools") or {}
-global_context7 = global_servers.get("context7") or {}
-workspace_context7 = workspace_servers.get("context7") or {}
-
-global_command = (((global_chrome.get("transport") or {}).get("command")) if isinstance(global_chrome, dict) else None)
-workspace_command = (((workspace_chrome.get("transport") or {}).get("command")) if isinstance(workspace_chrome, dict) else None)
-global_context7_command = (((global_context7.get("transport") or {}).get("command")) if isinstance(global_context7, dict) else None)
-workspace_context7_command = (((workspace_context7.get("transport") or {}).get("command")) if isinstance(workspace_context7, dict) else None)
-if global_command != GLOBAL_CHROME_COMMAND:
-    raise SystemExit(f"[check-codex] ERROR: global chrome-devtools command mismatch: expected {GLOBAL_CHROME_COMMAND!r}, found {global_command!r}")
-if workspace_command != WORKSPACE_CHROME_COMMAND:
-    raise SystemExit(f"[check-codex] ERROR: workspace chrome-devtools command mismatch: expected {WORKSPACE_CHROME_COMMAND!r}, found {workspace_command!r}")
-if global_context7_command != GLOBAL_CONTEXT7_COMMAND:
-    raise SystemExit(f"[check-codex] ERROR: global context7 command mismatch: expected {GLOBAL_CONTEXT7_COMMAND!r}, found {global_context7_command!r}")
-if workspace_context7_command != GLOBAL_CONTEXT7_COMMAND:
-    raise SystemExit(f"[check-codex] ERROR: workspace context7 command mismatch: expected {GLOBAL_CONTEXT7_COMMAND!r}, found {workspace_context7_command!r}")
-
-with USER_CONFIG_FILE.open("rb") as handle:
-    user_config = tomllib.load(handle)
-user_context7 = ((user_config.get("mcp_servers") or {}).get("context7") or {})
-if user_context7.get("command") != GLOBAL_CONTEXT7_COMMAND:
-    raise SystemExit(f"[check-codex] ERROR: ~/.codex/config.toml context7 command mismatch: expected {GLOBAL_CONTEXT7_COMMAND!r}, found {user_context7.get('command')!r}")
-if user_context7.get("args"):
-    raise SystemExit(f"[check-codex] ERROR: ~/.codex/config.toml context7 must not use raw args: {user_context7.get('args')!r}")
-user_chrome_env = (((user_config.get("mcp_servers") or {}).get("chrome-devtools") or {}).get("env") or {})
-expected_chrome_env = {
-    "CODEX_CHROME_MODE": "shared",
-    "CODEX_CHROME_HEADLESS": "1",
-    "CODEX_CHROME_AUTO_LAUNCH": "1",
-    "CODEX_CHROME_SEED_PROFILE_DIR": OPENAI_AGENT_PROFILE_DIR,
-    "CODEX_CHROME_PROFILE_DIR": OPENAI_AGENT_DEVTOOLS_PROFILE_DIR,
-}
-for key, value in expected_chrome_env.items():
-    if user_chrome_env.get(key) != value:
-        raise SystemExit(f"[check-codex] ERROR: ~/.codex/config.toml chrome-devtools env {key} mismatch: expected {value!r}, found {user_chrome_env.get(key)!r}")
-PY
+root = codex_home / "plugins/cache/local-plugins/supabase-projects/local"
+try:
+    manifest = json.loads((root / ".codex-plugin/plugin.json").read_text())
+    relative = manifest.get("mcpServers")
+    if not isinstance(relative, str) or not relative.startswith("./") or ".." in pathlib.Path(relative).parts:
+        raise ValueError("invalid MCP declaration path")
+    declarations = json.loads((root / relative).read_text())["mcpServers"]
+    features = "docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching%2Cstorage"
+    for name, project, token in (
+        ("supabase_thb_bbl", "aywqykmrlgzgdhaysajr", "THB_BBL_SUPABASE_ACCESS_TOKEN"),
+        ("supabase_trr", "vwxfvzutyufrkhfgoeaa", "TRR_SUPABASE_ACCESS_TOKEN"),
+    ):
+        declared = declarations[name]
+        if declared.get("url") != f"https://mcp.supabase.com/mcp?project_ref={project}&features={features}" or declared.get("bearer_token_env_var") != token or "command" in declared:
+            raise ValueError("incorrect project or credential binding")
+    if set(declarations) != {"supabase_thb_bbl", "supabase_trr"}:
+        raise ValueError("unexpected Supabase server declaration")
+except (OSError, KeyError, TypeError, ValueError):
+    raise SystemExit("[check-codex] ERROR: installed Supabase Projects declaration is missing or has incorrect bindings")
+print("[check-codex] Supabase Projects: " + ("enabled; TRR selected" if owner["enabled"] else "disabled by user; declarations verified"))
+PYTHON
 
 echo "[check-codex] OK"

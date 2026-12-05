@@ -19,9 +19,9 @@ startup_timeout_ms = 20000
 env = { NEXT_TELEMETRY_DISABLED = "1" }
 default_tools_approval_mode = "approve"
 
-[mcp_servers.supabase]
-url = "https://mcp.supabase.com/mcp?project_ref=vwxfvzutyufrkhfgoeaa&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching%2Cstorage"
-bearer_token_env_var = "TRR_SUPABASE_ACCESS_TOKEN"
-default_tools_approval_mode = "approve"
 
-# Modal operations are supplied by the enabled trr-modal-operations plugin.
+[plugins."supabase-projects@local-plugins".mcp_servers.supabase_thb_bbl]
+enabled = false
+
+[plugins."supabase-projects@local-plugins".mcp_servers.supabase_trr]
+enabled = true
