@@ -79,7 +79,7 @@ def _run_backend_script(script_relpath: str) -> tuple[int, dict[str, Any]]:
         payload = {
             "state": "blocked",
             "reason": "script_output_invalid",
-            "remediation": (completed.stderr or completed.stdout or "Runtime reconcile helper failed").strip() or None,
+            "remediation": "Runtime reconcile helper returned invalid JSON. Inspect helper diagnostics privately.",
         }
     if not isinstance(payload, dict):
         payload = {
@@ -141,7 +141,9 @@ def compute_overall_state(artifact: dict[str, Any]) -> dict[str, Any]:
         return artifact
 
     artifact["overall_state"] = "ok"
-    artifact["summary"] = "db=ok, modal=ok, decodo=ok"
+    artifact["summary"] = "db=ok, modal=ok, decodo=" + (
+        "disabled (retained for recovery)" if components["decodo"].get("state") == "disabled" else "ok"
+    )
     return artifact
 
 
@@ -193,12 +195,29 @@ def run_runtime_reconcile() -> dict[str, Any]:
         modal_payload = default_component(skipped=True, reason="disabled_local_mode", deployed=False, fingerprint_changed=False)
     else:
         modal_rc, modal_payload = _run_backend_script("scripts/modal/reconcile_modal_runtime.py")
-    _, external_payload = _run_backend_script("scripts/dev/verify_external_runtime_contracts.py")
+    external_rc, external_payload = _run_backend_script("scripts/dev/verify_external_runtime_contracts.py")
 
     artifact["db"].update(db_payload)
     artifact["modal"].update(modal_payload)
-    if isinstance(external_payload.get("decodo"), dict):
-        artifact["decodo"].update(external_payload["decodo"])
+    external_component = external_payload.get("decodo")
+    if external_rc != 0:
+        artifact["decodo"].update(
+            state="blocked",
+            reason="runtime_external_verification_failed",
+            remediation="Repair the external verifier before relying on dependency status.",
+        )
+    elif (
+        not isinstance(external_component, dict)
+        or external_component.get("state") not in ("ok", "fixed", "advisory", "blocked", "disabled")
+        or external_payload.get("state") == "blocked" and external_component.get("state") != "blocked"
+    ):
+        artifact["decodo"].update(
+            state="blocked",
+            reason="runtime_external_contract_invalid",
+            remediation="Repair the external verifier's component status contract.",
+        )
+    else:
+        artifact["decodo"].update(external_component)
 
     if db_rc != 0 and artifact["db"].get("state") != "blocked":
         artifact["db"]["state"] = "blocked"

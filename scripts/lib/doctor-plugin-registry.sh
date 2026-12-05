@@ -168,6 +168,10 @@ doctor_plugin_apply_live_mcp_validation() {
   local expected_name
   local line enabled
 
+  if [[ "$plugin" == "decodo" && "${TRR_DECODO_ENABLED:-0}" != "1" ]]; then
+    return 0
+  fi
+
   expected_name="$(doctor_plugin_live_mcp_expected_name "$plugin")"
   DOCTOR_PLUGIN_LIVE_MCP_NAME="$expected_name"
 
@@ -528,6 +532,12 @@ doctor_plugin_vercel_check() {
 }
 
 doctor_plugin_decodo_check() {
+  if [[ "${TRR_DECODO_ENABLED:-0}" != "1" ]]; then
+    DOCTOR_PLUGIN_LABEL="disabled; retained for recovery"
+    DOCTOR_PLUGIN_NEEDS_REPAIR=0
+    DOCTOR_PLUGIN_REPAIR_HINT=""
+    return
+  fi
   local label
   if label="$(doctor_plugin_enabled_status "decodo@local-plugins" "$HOME/.codex/plugins/cache/local-plugins/decodo/*/.codex-plugin/plugin.json")"; then
     DOCTOR_PLUGIN_LABEL="$label"

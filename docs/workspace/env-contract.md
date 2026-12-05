@@ -21,11 +21,11 @@ Related Supabase docs:
 
 ## Decodo Residential Proxy
 
-TRR social scraping uses custom TRR scraper code. Decodo is only the residential proxy provider for those custom lanes.
+Decodo traffic and usage polling are disabled by `TRR_DECODO_ENABLED=0`. Packages and credentials remain installed for recovery. This is not full retirement or verified replacement parity.
 
-Required proxy surface: set `DECODO_PROXY_URL`, or set `DECODO_USERNAME`, `DECODO_PASSWORD`, and `DECODO_GATEWAY`. `SCRAPER_API_TOKEN` and the Decodo Web Scraping API are not required for TRR Instagram, Threads, TikTok, SocialBlade, or browser warmup scraping.
+Retained recovery configuration: `DECODO_PROXY_URL`, or set `DECODO_USERNAME`, `DECODO_PASSWORD`, and `DECODO_GATEWAY`. `SCRAPER_API_TOKEN` and the Decodo Web Scraping API are not required for TRR Instagram, Threads, TikTok, SocialBlade, or browser warmup scraping.
 
-Use `cd TRR-Backend && python3 scripts/dev/smoke_decodo_residential_proxy.py --dry-run --json` for config shape, then add `--live` for one explicit residential proxy CONNECT probe.
+Use `cd TRR-Backend && python3 scripts/dev/smoke_decodo_residential_proxy.py --dry-run --json` for config shape. Live vendor probes are blocked while the policy is disabled; do not enable them during replacement verification.
 
 ## Runtime DB Application Names
 
@@ -92,15 +92,11 @@ When a runtime check fails, classify it by the first concrete lane named in logs
 | `OBJECT_STORAGE_PUBLIC_BASE_URL` | `https://media.thereality.report` | `https://media.thereality.report` | `TRR-Backend/trr_backend/object_storage.py`, `TRR-Backend/docs/deploy/R2-setup.md`, `TRR-Backend/.env.example` | `internal` | Public application media base. Production uses `https://media.thereality.report`. |
 | `OBJECT_STORAGE_REGION` | `auto` | `auto` | `TRR-Backend/trr_backend/object_storage.py`, `TRR-Backend/docs/deploy/R2-setup.md`, `TRR-Backend/.env.example` | `internal` | S3-compatible signing region. Cloudflare R2 production uses `auto`. |
 | `OBJECT_STORAGE_SECRET_ACCESS_KEY` | `` | secret value; never commit | `TRR-Backend/trr_backend/object_storage.py`, `TRR-Backend/docs/deploy/R2-setup.md`, `TRR-Backend/.env.example` | `internal` | R2-native bucket-scoped runtime secret access key. Keep redacted and never commit a value. |
-| `OBJECT_STORAGE_VIDEO_BUCKET` | `trr-video-prod` | `trr-video-prod` | `TRR-Backend/trr_backend/video_storage.py`, `TRR-Backend/docs/deploy/R2-setup.md`, `TRR-Backend/.env.example` | `internal` | Private video bucket. Production uses `trr-video-prod` and does not expose permanent public video URLs. |
-| `OBJECT_STORAGE_VIDEO_URL_TTL_SECONDS` | `3600` | integer 60 through 3600 seconds | `TRR-Backend/trr_backend/video_storage.py`, `TRR-Backend/docs/deploy/R2-setup.md`, `TRR-Backend/.env.example` | `internal` | Signed private video GET lifetime and maximum upload-presign lifetime. Production uses 3600 seconds. |
+| `OBJECT_STORAGE_VIDEO_BUCKET` | `trr-video-prod` | `trr-video-prod` | `TRR-Backend/trr_backend/object_storage.py`, `TRR-Backend/docs/deploy/R2-setup.md`, `TRR-Backend/.env.example` | `internal` | Private video bucket. Production uses `trr-video-prod` and does not expose permanent public video URLs. |
+| `OBJECT_STORAGE_VIDEO_URL_TTL_SECONDS` | `3600` | `3600` seconds | `TRR-Backend/trr_backend/object_storage.py`, `TRR-Backend/docs/deploy/R2-setup.md`, `TRR-Backend/.env.example` | `internal` | Signed private video GET lifetime and maximum upload-presign lifetime. Production uses 3600 seconds. |
 | `PROFILE` | `` | string | `scripts/dev-workspace.sh`, `Makefile` | `internal` | Workspace runtime variable consumed by `scripts/dev-workspace.sh`. |
 | `REDIS_URL` | `` | Redis connection URL | `TRR-Backend/api/realtime/broker.py`, `TRR-Backend/start-api.sh`, `TRR-Backend/docs/api/run.md` | `advanced` | Optional Redis connection URL for ephemeral realtime pub/sub, presence/typing, short TTL state, and cross-instance invalidation. Required before enabling multi-worker or multi-instance realtime; do not use for durable job truth. |
-| `TRR_PROFILE_REDIS_CACHE_ENABLED` | `0` | `0` or `1` | `TRR-Backend/trr_backend/socials/shared_profile_cache.py` | `advanced` | Enable shared admin profile summary/dashboard cache. Bypasses process-local payload cache, fails open to DB, and caps payload TTL at 30 seconds. |
-| `TRR_CACHE_NAMESPACE` | unset | lowercase environment identifier | `TRR-Backend/trr_backend/socials/shared_profile_cache.py` | `advanced` | Required when shared profile caching is enabled; production Modal main uses `main`. Never reuse the production namespace for local development. |
 | `SOCIAL_INSTAGRAM_COMMENTS_PER_POST_CONCURRENCY` | `1` | integer `1` through `8` | `TRR-Backend/trr_backend/socials/instagram/comments_scrapling/job_runner.py`, `TRR-Backend/.env.example` | `advanced` | Overlaps per-post Instagram comments fetches while preserving one serialized persistence/progress consumer. Keep at 1 unless running a controlled backfill validation. |
-| `SOCIAL_INSTAGRAM_PUBLIC_CHILD_REJECTION_LIMIT` | `3` | integer `1` through `100` | `TRR-Backend/trr_backend/socials/instagram/comments_scrapling/fetcher.py` | `advanced` | Stops repeated rejected child requests within one attempt while parent collection continues. |
-| `SOCIAL_INSTAGRAM_PUBLIC_CHILD_ALT_DOC_TRUSTED` | `true` | boolean (`true`/`false`) | `TRR-Backend/trr_backend/socials/instagram/comments_scrapling/fetcher.py` | `advanced` | Alternate query 362 has positive anonymous reply proof dated October 20. Set false to keep empty alternate responses on unknown-count parents unresolved. |
 | `TRR_ADMIN_ALLOW_SERVICE_ROLE` | `` | `0` or `1` | `TRR-Backend/api/auth.py`, `TRR-Backend/.env.example` | `internal` | Dev-only backend escape hatch that allows service-role tokens through human-admin routes. Leave unset in production. |
 | `TRR_ADMIN_ROUTE_CACHE_DISABLED` | `0` | `0` or `1` | `scripts/dev-workspace.sh`, `Makefile` | `common` | Disable Next.js in-memory admin route caching during managed local workspace runs. |
 | `TRR_APP_HOST` | `127.0.0.1` | string | `scripts/dev-workspace.sh`, `Makefile` | `internal` | Workspace runtime variable consumed by `scripts/dev-workspace.sh`. |
@@ -111,6 +107,8 @@ When a runtime check fails, classify it by the first concrete lane named in logs
 | `TRR_BACKEND_WORKERS` | `1` | integer | `scripts/dev-workspace.sh`, `TRR-Backend/start-api.sh`, `TRR-Backend/docs/api/run.md` | `internal` | Number of FastAPI worker processes requested by the backend launcher. Keep at 1 unless Redis-backed realtime is configured. |
 | `TRR_DB_POOL_MAXCONN` | `6` | integer | `TRR-Backend/trr_backend/db/pg.py`, `profiles/default.env` | `internal` | Backend default psycopg2 pool maximum for local workspace runs. Default local direct lane uses more headroom than cloud/session; explicit cloud/session profiles keep this conservative. |
 | `TRR_DB_POOL_MINCONN` | `1` | integer | `TRR-Backend/trr_backend/db/pg.py`, `profiles/default.env` | `internal` | Backend default psycopg2 pool minimum for local workspace runs. Keep conservative when using the Supabase session pooler. |
+| `TRR_DECODO_ENABLED` | `0` | `0` or `1` | `scripts/dev-workspace.sh`, `Makefile` | `internal` | Decodo traffic policy. Defaults to 0 (disabled, credentials and packages retained for recovery); Modal pins 0. Does not disable generic non-Decodo proxies. |
+| `TRR_GETTY_CLOUD_PREFETCH_ENABLED` | `1` | `0` or `1` | `scripts/dev-workspace.sh`, `Makefile` | `internal` | Use durable Getty cloud jobs (default 1). Explicit 0 retains local recovery. See scrapling-transport-migration-guide.md for the API and credential contract. |
 | `TRR_HEALTH_DB_POOL_MAXCONN` | `1` | integer | `TRR-Backend/trr_backend/db/pg.py`, `profiles/default.env` | `internal` | Dedicated TRR-Backend health-check pool maximum for local workspace runs. |
 | `TRR_HEALTH_DB_POOL_MINCONN` | `1` | integer | `TRR-Backend/trr_backend/db/pg.py`, `profiles/default.env` | `internal` | Dedicated TRR-Backend health-check pool minimum for local workspace runs. |
 | `TRR_INTERNAL_ADMIN_ALLOW_RAW_SECRET_FALLBACK` | `` | `0` or `1` | `TRR-Backend/api/auth.py`, `TRR-Backend/.env.example` | `internal` | Dev-only backend escape hatch that allows raw shared-secret internal admin requests. Leave unset in production. |

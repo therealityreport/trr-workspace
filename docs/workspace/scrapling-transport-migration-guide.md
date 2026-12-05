@@ -34,6 +34,8 @@ Keep these concerns in `trr_backend.socials.scrapling_transport`:
 - helpers that can be reused by Instagram, TikTok, Threads, or future Scrapling
   lanes without importing platform modules
 
+Migration status: TikTok and Threads proxy modules use the shared rotator/session helpers. Instagram posts and comments still construct `ProxyRotator` in their platform proxy modules and use `instagram/_proxy_sessions.py` for Decodo username shaping. Treat these as remaining migration seams; do not assume runtime parity from shared signatures.
+
 The adapter must stay import-light. Importing it should not import Scrapling
 until a builder function is called.
 
@@ -167,3 +169,68 @@ Do not turn `scrapling_transport` into:
 If a future platform needs a new Scrapling capability, add the smallest shared
 builder or redaction helper first, then keep platform decisions in that
 platform's package.
+
+## Getty cloud prefetch (Plan 057)
+
+`TRR_GETTY_CLOUD_PREFETCH_ENABLED` defaults to `1` in the app. New Getty jobs use
+`POST /api/v1/admin/getty-prefetch` and poll `GET /api/v1/admin/getty-prefetch/{uuid}`.
+The API creates `admin_getty_prefetch` operations on the dedicated, one-container `run_getty_prefetch` function in the existing Modal app.
+Discovery and full enrichment return separate tokens; the enrichment handoff must use
+its returned token. Completed cloud results remain in the operation store. Existing
+local tokens remain readable. Cloud failure does not trigger a local or Decodo fallback.
+
+Modal pins `TRR_GETTY_REMOTE_TRANSPORT_MODE=cloud_browser`,
+`TRR_GETTY_REMOTE_TRANSPORT_ENABLED=1`, `TRR_GETTY_PROXY_PROVIDER=none`, and
+`TRR_DECODO_ENABLED=0`. Browser limits are 8,000 requests and 600 seconds per session.
+`TRR_GETTY_BROWSER_SOLVE_CLOUDFLARE=1` enables the qualified built-in handling;
+Getty's separate `/bot-wall` stops the job. No paid solver is used.
+`TRR_GETTY_BROWSER_COOKIES_FILE` is a private local preparation input, materialized as
+`TRR_GETTY_BROWSER_COOKIES_JSON` in the existing cloud social-auth secret. Cloud jobs
+read the inline secret, never the Mac file or relay. Packages and Decodo credentials
+remain installed. An operator can set the app switch to `0` for the retained local
+recovery path; this does not enable Decodo.
+
+Getty checkpoints and terminal writes are fenced by the active operation claim and
+lease. Cancellation prevents a completed result; resume reuses completed queries,
+per-query provenance, saved details, and a completed grouped-event pair. An interrupted
+search page sequence or incomplete grouped-event pair is retried from that phase's
+start. Source access is checked by each job; configuration alone is not a parity claim.
+No schema migration is required; the new fenced update uses `core.admin_operations`.
+
+Qualification on 2026-11-12 passed four search pages and two detail records in
+independent cloud sessions. Deployment v203 is integrated, but full parity is
+blocked: the tested 324-result search redirected page6 to page1 after300 assets.
+The API reports failed/truncated and invalidates earlier validated progress.
+Partial checkpoints preserve diagnostic assets but cannot be consumed as a
+completed import. Existing-account sign-in did not establish a session. See
+Plan057 for evidence and the remaining complete-retrieval requirement.
+
+November 12 continuation: v205 includes explicit Getty regional bot-wall and
+premature-pagination failure handling, and terminal TikTok source-denial/empty-body
+classification. These prevent incomplete success; they do not establish source access.
+SocialBlade's actual cloud worker now passes with the provider selector explicitly
+`none` in both attached secrets. Snapshot readback and all 123 prior chart points
+were verified; the chart now contains 306 points. Preserve credentials and the
+disabled Decodo guard. A runtime-only secret refresh does not remove stale duplicate
+configuration keys from an older social-auth secret. Full secret regeneration
+keeps provider settings in runtime configuration. See Plan057 for remaining checks.
+
+### Getty cloud session lifecycle candidate (November 12)
+
+`TRR_GETTY_BROWSER_AUTH_ENABLED=1` opts into authentication before cloud discovery.
+It is off pending a verified Getty login; configured credentials alone are not proof.
+The worker restores cookies, local storage and IndexedDB from authenticated-encrypted
+state in the existing private video bucket under `private-auth/getty/v1/`. Session
+storage is not captured by Scrapling. `TRR_GETTY_SESSION_ENCRYPTION_KEY` is a separate
+Fernet key in the social-auth secret. Never put this key or plaintext browser state
+in operation payloads, source, logs or public media objects.
+
+A PostgreSQL session advisory lock serializes state use across workers. Contention
+waits at most 20 seconds and then reports `getty_session_busy`; cancellation and the
+overall deadline remain active. State older than seven days requires a new login.
+Tampered state fails closed. A failed login never replaces saved state.
+Only a visible sign-out control on the expected Getty origin can satisfy the
+current login check; its behavior against a successful real login remains unverified.
+Returning to sign-in during retrieval reports `getty_session_expired` without
+continuing as an anonymous success. The next job validates and renews the session.
+The ordinary no-auth cloud path remains unchanged while this candidate is off.

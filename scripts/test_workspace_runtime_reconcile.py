@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import subprocess
+
+import pytest
 
 from scripts import workspace_runtime_reconcile as cli
 
@@ -96,7 +99,7 @@ def test_runtime_reconcile_skips_modal_in_local_mode(monkeypatch) -> None:
         if script_relpath == "scripts/dev/reconcile_runtime_db.py":
             return 0, {"state": "ok"}
         if script_relpath == "scripts/dev/verify_external_runtime_contracts.py":
-            return 0, {}
+            return 0, {"decodo": {"state": "ok"}}
         raise AssertionError(f"unexpected helper call: {script_relpath}")
 
     monkeypatch.setenv("WORKSPACE_DEV_MODE", "local")
@@ -115,6 +118,8 @@ def test_runtime_reconcile_runs_modal_in_hybrid_mode(monkeypatch) -> None:
 
     def fake_run(script_relpath: str):
         calls.append(script_relpath)
+        if script_relpath == "scripts/dev/verify_external_runtime_contracts.py":
+            return 0, {"decodo": {"state": "ok"}}
         return 0, {"state": "ok"}
 
     monkeypatch.setenv("WORKSPACE_DEV_MODE", "hybrid")
@@ -137,6 +142,8 @@ def test_runtime_reconcile_allows_hybrid_remote_only_history(monkeypatch) -> Non
                 "reason": "remote_only_history",
                 "remediation": "Use the migration history repair runbook.",
             }
+        if script_relpath == "scripts/dev/verify_external_runtime_contracts.py":
+            return 0, {"decodo": {"state": "ok"}}
         return 0, {"state": "ok"}
 
     monkeypatch.setenv("WORKSPACE_DEV_MODE", "hybrid")
@@ -196,3 +203,47 @@ def test_runtime_reconcile_consumes_decodo_only_external_contract(monkeypatch) -
     assert "render" not in artifact
     assert artifact["overall_state"] == "advisory"
     assert artifact["summary"] == "decodo_contract_mismatch"
+
+
+@pytest.mark.parametrize("returncode,stdout", [
+    (1, ""),
+    (0, "private-token-in-output"),
+    (0, '{"state": "blocked"}'),
+    (0, '{"decodo": []}'),
+    (0, '{"decodo": {"state": "unknown"}}'),
+    (0, '{}'),
+    (0, '{"decodo": {}}'),
+    (1, '{"decodo": {"state": "ok"}}'),
+])
+def test_external_helper_failures_block_cli_artifact(
+    tmp_path, monkeypatch, capsys, returncode, stdout
+) -> None:
+    artifact_path = tmp_path / "runtime-reconcile.json"
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command[1])
+        if command[1] == "scripts/dev/verify_external_runtime_contracts.py":
+            return subprocess.CompletedProcess(command, returncode, stdout, "private-token-in-stderr")
+        return subprocess.CompletedProcess(command, 0, '{"state": "ok"}', "")
+
+    monkeypatch.setenv("WORKSPACE_DEV_MODE", "hybrid")
+    monkeypatch.setenv("WORKSPACE_RUNTIME_RECONCILE_ENABLED", "1")
+    monkeypatch.setattr(cli, "ARTIFACT_PATH", artifact_path)
+    monkeypatch.setattr(cli.subprocess, "run", fake_run)
+    assert cli.main(["--json"]) == 1
+    saved = json.loads(artifact_path.read_text())
+    assert saved["overall_state"] == "blocked"
+    assert saved["decodo"]["state"] == "blocked"
+    assert "scripts/dev/verify_external_runtime_contracts.py" in calls
+    assert "private-token" not in artifact_path.read_text() + capsys.readouterr().out
+
+
+def test_helper_invalid_output_does_not_expose_raw_diagnostics(monkeypatch) -> None:
+    monkeypatch.setattr(cli.subprocess, "run", lambda *args, **kwargs:
+                        subprocess.CompletedProcess(args[0], 1, "private-token-stdout", "private-token-stderr"))
+    rc, payload = cli._run_backend_script("scripts/dev/reconcile_runtime_db.py")
+    assert rc == 1
+    assert payload["state"] == "blocked"
+    assert payload["reason"] == "script_output_invalid"
+    assert "private-token" not in json.dumps(payload)

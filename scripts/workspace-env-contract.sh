@@ -36,6 +36,8 @@ extract_var_rows() {
     printf 'INSTAGRAM_BROWSER_BLOCK_STATIC_ASSETS\ttrue\n'
     printf 'INSTAGRAM_BROWSER_DISABLE_EXTRA_RESOURCES\ttrue\n'
     printf 'INSTAGRAM_BROWSER_NETWORK_POLICY_REPORT_ONLY\tfalse\n'
+    printf 'TRR_DECODO_ENABLED\t0\n'
+    printf 'TRR_GETTY_CLOUD_PREFETCH_ENABLED\t1\n'
     printf 'DECODO_PROXY_URL\t\n'
     printf 'WORKSPACE_USE_PORTLESS_URLS\t1\n'
     printf 'TRR_INTERNAL_ADMIN_ALLOW_RAW_SECRET_FALLBACK\t\n'
@@ -246,6 +248,12 @@ description_for() {
     INSTAGRAM_BROWSER_NETWORK_POLICY_REPORT_ONLY)
       echo "Record Instagram network-policy decisions without enforcing blocks. Keep false before broad reruns."
       ;;
+    TRR_GETTY_CLOUD_PREFETCH_ENABLED)
+      echo "Use durable Getty cloud jobs (default 1). Explicit 0 retains local recovery. See scrapling-transport-migration-guide.md for the API and credential contract."
+      ;;
+    TRR_DECODO_ENABLED)
+      echo "Decodo traffic policy. Defaults to 0 (disabled, credentials and packages retained for recovery); Modal pins 0. Does not disable generic non-Decodo proxies."
+      ;;
     DECODO_PROXY_URL)
       echo "Optional explicit Decodo Residential proxy URL for TRR custom scrapers. Prefer the Decodo dashboard-generated endpoint and keep Web Scraping API tokens out of this path."
       ;;
@@ -452,11 +460,11 @@ generate_contract() {
     echo
     echo "## Decodo Residential Proxy"
     echo
-    echo "TRR social scraping uses custom TRR scraper code. Decodo is only the residential proxy provider for those custom lanes."
+    echo "Decodo traffic and usage polling are disabled by \`TRR_DECODO_ENABLED=0\`. Packages and credentials remain installed for recovery. This is not full retirement or verified replacement parity."
     echo
-    echo "Required proxy surface: set \`DECODO_PROXY_URL\`, or set \`DECODO_USERNAME\`, \`DECODO_PASSWORD\`, and \`DECODO_GATEWAY\`. \`SCRAPER_API_TOKEN\` and the Decodo Web Scraping API are not required for TRR Instagram, Threads, TikTok, SocialBlade, or browser warmup scraping."
+    echo "Retained recovery configuration: \`DECODO_PROXY_URL\`, or set \`DECODO_USERNAME\`, \`DECODO_PASSWORD\`, and \`DECODO_GATEWAY\`. \`SCRAPER_API_TOKEN\` and the Decodo Web Scraping API are not required for TRR Instagram, Threads, TikTok, SocialBlade, or browser warmup scraping."
     echo
-    echo "Use \`cd TRR-Backend && python3 scripts/dev/smoke_decodo_residential_proxy.py --dry-run --json\` for config shape, then add \`--live\` for one explicit residential proxy CONNECT probe."
+    echo "Use \`cd TRR-Backend && python3 scripts/dev/smoke_decodo_residential_proxy.py --dry-run --json\` for config shape. Live vendor probes are blocked while the policy is disabled; do not enable them during replacement verification."
     echo
     echo "## Runtime DB Application Names"
     echo
